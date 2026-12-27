@@ -1,6 +1,6 @@
 {
   "name": "@strokeload/react-spinloaders",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "React component that turns your own SVG into an animated loader: stroke draw/reveal, liquid fill, 3D cube faces, stroke color and real progress mode.",
   "license": "MIT",
   "type": "module",
