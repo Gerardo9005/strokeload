@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { SpinLoader } from "@strokeload/react-spinloaders";
 import type { SpinMode, StrokeVariant } from "@strokeload/core-schema";
+import { DebugPage } from "./DebugPage";
 import logoSingleSvg from "./assets/logo-single.svg?raw";
 import logoMultiSvg from "./assets/logo-multi.svg?raw";
 import siluetaSvg from "./assets/silueta-cerrada.svg?raw";
@@ -41,6 +42,10 @@ const EXAMPLES: Array<{
 const LIB_DEFAULTS = { stroke: "#00F2FE", fill: "transparent", liquid: "#00A599", background: "transparent" };
 
 export function App() {
+  // Diagnóstico con valores computados en vivo: /#debug
+  if (typeof window !== "undefined" && window.location.hash === "#debug") {
+    return <DebugPage />;
+  }
   const [svgString, setSvgString] = useState(DEFAULT_SVG);
   const [fileName, setFileName] = useState<string>("");
   const [variant, setVariant] = useState<StrokeVariant>("stroke-draw");
