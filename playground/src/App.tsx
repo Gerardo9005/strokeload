@@ -39,7 +39,7 @@ const EXAMPLES: Array<{
   },
 ];
 
-const LIB_DEFAULTS = { stroke: "#00F2FE", fill: "transparent", liquid: "#00A599", background: "transparent" };
+const LIB_DEFAULTS = { stroke: "#00F2FE", strokeAlt: "#00A599", fill: "transparent", liquid: "#00A599", background: "transparent" };
 
 export function App() {
   // Diagnóstico con valores computados en vivo: /#debug
@@ -100,7 +100,7 @@ export function App() {
     if (!preserveColors) lines.push(`  preserveColors={false}`);
     if (showColors) {
       lines.push(
-        `  colors={{ stroke: "${colors.stroke}", fill: "${colors.fill}", liquid: "${colors.liquid}", background: "${colors.background}" }}`
+        `  colors={{ stroke: "${colors.stroke}", strokeAlt: "${colors.strokeAlt}", fill: "${colors.fill}", liquid: "${colors.liquid}", background: "${colors.background}" }}`
       );
     }
     if (isCube) {
@@ -221,6 +221,7 @@ export function App() {
           <fieldset>
             <legend>Colores</legend>
             <label>Trazo <input type="color" value={colors.stroke} onChange={setColor("stroke")} /></label>
+            <label>Trazo alt. (2.º tono) <input type="color" value={colors.strokeAlt} onChange={setColor("strokeAlt")} /></label>
             <label>Líquido <input type="color" value={colors.liquid} onChange={setColor("liquid")} /></label>
             <label>Relleno <input type="text" value={colors.fill} onChange={(e) => { setColors((c) => ({ ...c, fill: e.target.value })); setColorsTouched(true); }} /></label>
             <label>Fondo <input type="text" value={colors.background} onChange={(e) => { setColors((c) => ({ ...c, background: e.target.value })); setColorsTouched(true); }} /></label>

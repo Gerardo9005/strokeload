@@ -23,6 +23,8 @@ export function Loading() {
 
 Variants: `stroke-draw`, `stroke-reveal`, `liquid-fill` (clipped to your SVG's silhouette), `cube-faces` (6 faces) and `stroke-color`. Modes: indeterminate and real progress (0–100). SVG sanitization is on by default.
 
+In `stroke-color`, the stroke animates between two tones **you** define: `colors={{ stroke: "#FF3355", strokeAlt: "#2266FF" }}` — `stroke` is the first tone, `strokeAlt` the second. Without them, the palette defaults apply (`#00F2FE` → `#00A599`).
+
 ## Notes
 
 - **Fill-only SVGs:** in the stroke variants (`stroke-draw`, `stroke-reveal`, `stroke-color`), any geometry element whose effective stroke is none — no `stroke` attribute, no inline `stroke` style, no inherited value — automatically receives the palette outline (`stroke: var(--sl-stroke)`, with `--sl-stroke-width` as its width when that variable is set) so the animation stays visible. Elements that define their own stroke are left untouched, and fills are never modified; this rule applies regardless of `preserveColors`.

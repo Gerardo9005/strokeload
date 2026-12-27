@@ -48,8 +48,15 @@ function Cases() {
         <SpinLoader svgString={logoSingleSvg} variant="stroke-draw" size={200} speedMs={1800} />
       </div>
       <div id="case-e" style={box}>
-        <p>E · stroke-color · logo externo</p>
-        <SpinLoader svgString={logoExternoSvg} variant="stroke-color" size={200} speedMs={1800} strokeWidth={4} />
+        <p>E · stroke-color · logo externo · tonos propios (rojo → azul)</p>
+        <SpinLoader
+          svgString={logoExternoSvg}
+          variant="stroke-color"
+          size={200}
+          speedMs={1800}
+          strokeWidth={4}
+          colors={{ stroke: "#FF3355", strokeAlt: "#2266FF" }}
+        />
       </div>
       <div id="case-f" style={box}>
         <p>F · liquid-fill · logo externo (con placa)</p>
