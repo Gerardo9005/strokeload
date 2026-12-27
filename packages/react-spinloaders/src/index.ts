@@ -1,14 +1,17 @@
 export { SpinLoader } from "./SpinLoader";
-export { DEFAULT_CUBE_SEQUENCE, nextCubeStep } from "./cube/sequence";
-export { createSeededRng } from "./cube/prng";
-export { sanitizeSvgMarkup } from "./utils/sanitizeSvg";
+// La lógica agnóstica vive en @strokeload/core desde la v0.2.0; estos
+// re-exports mantienen intacta la API pública del paquete React.
 export {
+  DEFAULT_CUBE_SEQUENCE,
+  createSeededRng,
   isClosedGeometryElement,
   isClosedPathData,
   liquidLevel,
+  nextCubeStep,
   parseViewBox,
-} from "./utils/liquidGeometry";
-export type { LiquidLevel, ViewBox } from "./utils/liquidGeometry";
+  sanitizeSvgMarkup,
+} from "@strokeload/core";
+export type { LiquidLevel, ViewBox } from "@strokeload/core";
 export type { SpinLoaderProps } from "./types";
 export type {
   StrokeVariant,

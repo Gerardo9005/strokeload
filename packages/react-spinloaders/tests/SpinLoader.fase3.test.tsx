@@ -6,7 +6,7 @@ import {
   isClosedPathData,
   liquidLevel,
   parseViewBox,
-} from "../src/utils/liquidGeometry";
+} from "@strokeload/core";
 import type { StrokeManifest } from "@strokeload/core-schema";
 
 // Mismos stubs de entorno que la suite de la Fase 2 (jsdom no implementa

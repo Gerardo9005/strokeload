@@ -4,7 +4,7 @@ import { render, cleanup } from "@testing-library/react";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { SpinLoader } from "../src/SpinLoader";
-import { pathDataBounds } from "../src/utils/liquidGeometry";
+import { pathDataBounds } from "@strokeload/core";
 
 /**
  * Batería de GENERALIDAD del rediseño liquid-fill (referencia de
