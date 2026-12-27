@@ -35,6 +35,21 @@
   overflow: visible;
 }
 
+/* El <svg> inyectado llena la caja del componente TRAIGA O NO
+   width/height propios: un logo exportado (Illustrator/Figma) suele
+   declarar su tamaño natural (p. ej. width="512" height="512") y sin
+   esta regla se renderiza a ese tamaño dentro de una caja de 64/140px,
+   desbordándola — la demo con un SVG externo lo mostró gigante y
+   fragmentado en todas las variantes de la rama principal, mientras
+   cube-faces (que ya traía su regla por cara) se veía bien. La
+   normalización es por CSS: los atributos del SVG del usuario no se
+   tocan. */
+.sl-svg svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 .sl-reduced *,
 .sl-reduced *::before,
 .sl-reduced *::after {

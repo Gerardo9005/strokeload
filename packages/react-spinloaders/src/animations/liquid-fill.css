@@ -20,6 +20,16 @@
   overflow: hidden;
 }
 
+/* El <svg> directo de la etapa (cuando el contenido llega como
+   children, sin el envoltorio .sl-svg) también llena la caja traiga o
+   no width/height propios — misma normalización que .sl-svg svg en la
+   base (el caso envuelto lo cubre aquella regla). */
+.sl-liquid-stage > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 /* Indeterminate: el nivel base lo fija el componente (~55%) y este
    bucle lo hace subir y bajar DENTRO del recorte. transform-box:
    fill-box hace que los % de translateY sean relativos al propio

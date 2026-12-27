@@ -91,7 +91,7 @@ def build_report_snippet(
 <div class="sl-report-loader" style="--sl-size:{size_px}px;--sl-speed:{speed_ms}ms;--sl-stroke:{stroke_color};--sl-liquid:{liquid_color};--sl-dash:{total_len};">
   <style>
     .sl-report-loader {{ width: var(--sl-size); height: var(--sl-size); display: inline-flex; align-items: center; justify-content: center; }}
-    .sl-report-loader svg {{ width: 100%; height: 100%; }}
+    .sl-report-loader svg {{ display: block; width: 100%; height: 100%; }}
     .sl-report-loader[data-variant="stroke-draw"] path {{ stroke: var(--sl-stroke); stroke-dasharray: var(--sl-dash); stroke-dashoffset: var(--sl-dash); animation: sl-draw var(--sl-speed) ease-in-out infinite alternate; }}
     .sl-report-loader[data-variant="liquid-fill"] .sl-report-liquid-group {{ transform-box: fill-box; animation: sl-liquid-rise var(--sl-speed) ease-in-out infinite alternate; }}
     .sl-report-loader[data-variant="liquid-fill"] .sl-report-liquid-body,

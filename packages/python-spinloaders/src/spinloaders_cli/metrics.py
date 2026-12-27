@@ -360,7 +360,36 @@ def extract_paths(root: ET.Element, warnings: list[str]) -> list[dict]:
     Cada entrada respeta el esquema manifest v1: id, d, length, hasStroke,
     hasFill. Las formas convertidas usan como id el id propio del elemento
     o uno generado con el nombre de la forma (p. ej. ``circle-2``).
+
+    HORNEADO DE TRANSFORMACIONES (v0.1.2): la transformada acumulada de
+    los ancestros (``<g transform="...">``) y la propia del elemento se
+    aplica a los datos del path, de modo que el `d` del manifest ya vive
+    en el espacio del viewBox. Sin esto, un logo exportado con grupos
+    transformados (patrón estándar de Illustrator/Figma) producía un
+    manifest desplazado respecto a su propio svgMarkup.
     """
+    # Import perezoso: transforms importa constantes de este módulo.
+    from .transforms import IDENTITY, bake_transform, mat_is_identity, mat_mul, parse_transform
+
+    # Mapa de padres: ElementTree no enlaza hijos con sus padres.
+    parents: dict[ET.Element, ET.Element] = {}
+    for elem in root.iter():
+        for child in elem:
+            parents[child] = elem
+
+    def accumulated(elem: ET.Element):
+        chain: list[ET.Element] = []
+        node: ET.Element | None = elem
+        while node is not None and node is not root:
+            chain.append(node)
+            node = parents.get(node)
+        m = IDENTITY
+        for node in reversed(chain):  # del ancestro más externo al elemento
+            raw = node.attrib.get("transform")
+            if raw:
+                m = mat_mul(m, parse_transform(raw))
+        return m
+
     paths: list[dict] = []
     idx = 0
     for elem in root.iter():
@@ -378,6 +407,9 @@ def extract_paths(root: ET.Element, warnings: list[str]) -> list[dict]:
         else:
             continue
         idx += 1
+        m = accumulated(elem)
+        if not mat_is_identity(m):
+            d = bake_transform(d, m)
         stroke = elem.attrib.get("stroke", "none")
         fill = elem.attrib.get("fill", "")
         has_stroke = bool(stroke and stroke.lower() != "none")

@@ -4,6 +4,7 @@ import type { SpinLoaderProps } from "./types";
 import { faceToMarkup, resolveSvgContent } from "./utils/normalizeInput";
 import { sanitizeSvgMarkup } from "./utils/sanitizeSvg";
 import {
+  accumulatedTransform,
   isClosedGeometryElement,
   isClosedPathData,
   liquidLevel,
@@ -29,6 +30,39 @@ interface CubeState {
   stepIdx: number;
   rotation: { x: number; y: number };
   lastDir: CubeDirection | null;
+}
+
+/** Variantes cuyo efecto visual ES el trazo (FRENTE 3). */
+const STROKE_VARIANTS: ReadonlySet<string> = new Set([
+  "stroke-draw",
+  "stroke-reveal",
+  "stroke-color",
+]);
+
+/**
+ * ¿El trazo EFECTIVO del elemento es distinto de «ninguno»?
+ *
+ * Se comprueban las tres fuentes que enumera la decisión de producto:
+ * el atributo `stroke` propio, el `stroke` del estilo inline y el
+ * heredado de un ancestro (<g>, <svg>). Un `stroke="none"` explícito
+ * cuenta como «sin trazo»: el trazo efectivo ES ninguno. No se mira el
+ * estilo computado a propósito: en stroke-color los @keyframes ya
+ * pintan un stroke animado y la decisión debe ser determinista —
+ * atributo, inline o herencia; un stroke fijado solo desde un bloque
+ * <style> interno del SVG no se detecta (caso límite asumido).
+ */
+function hasEffectiveStroke(el: SVGGeometryElement): boolean {
+  const own = (v: string | null | undefined): boolean =>
+    v != null && v.trim() !== "" && v.trim().toLowerCase() !== "none";
+  if (own(el.style?.getPropertyValue("stroke"))) return true;
+  if (own(el.getAttribute("stroke"))) return true;
+  let node: Element | null = el.parentElement;
+  while (node) {
+    if (own(node.getAttribute?.("stroke"))) return true;
+    if (node.tagName.toLowerCase() === "svg") break;
+    node = node.parentElement;
+  }
+  return false;
 }
 
 const INITIAL_CUBE_STATE: CubeState = {
@@ -199,6 +233,34 @@ export const SpinLoader: React.FC<SpinLoaderProps> = ({
       } else {
         el.style.removeProperty("stroke-dashoffset");
       }
+      // FRENTE 3 (v0.1.2, decisión de Gerardo): en las variantes de
+      // trazo, todo elemento cuyo trazo efectivo sea NINGUNO recibe el
+      // contorno de la paleta — un logo de puro relleno (el patrón de
+      // exportación habitual) no trae stroke y la animación del dash
+      // era invisible sobre él. Los elementos con trazo propio NO se
+      // tocan, y los RELLENOS tampoco: esto no es preserveColors=false,
+      // el logo conserva sus fills y solo gana el contorno que le
+      // falta. La marca data-sl-palette-stroke permite retirar el
+      // contorno si la variante cambia a una que no es de trazo.
+      if (STROKE_VARIANTS.has(effectiveVariant)) {
+        if (!hasEffectiveStroke(el)) {
+          el.style.setProperty("stroke", "var(--sl-stroke)");
+          el.setAttribute("data-sl-palette-stroke", "true");
+          if (
+            !el.getAttribute("stroke-width") &&
+            !el.style.getPropertyValue("stroke-width")
+          ) {
+            el.style.setProperty(
+              "stroke-width",
+              "var(--sl-stroke-width, 1)"
+            );
+          }
+        }
+      } else if (el.getAttribute("data-sl-palette-stroke")) {
+        el.style.removeProperty("stroke");
+        el.style.removeProperty("stroke-width");
+        el.removeAttribute("data-sl-palette-stroke");
+      }
       if (stagger) {
         el.style.setProperty("animation-delay", `${i * stagger}ms`);
       }
@@ -286,6 +348,14 @@ export const SpinLoader: React.FC<SpinLoaderProps> = ({
           clone.removeAttribute("id");
           clone.removeAttribute("style");
           clone.removeAttribute("class");
+          // v0.1.2: si el elemento vive bajo un <g transform="..."> (o
+          // trae transform propio), el clon necesita la transformada
+          // ACUMULADA respecto a la raíz del <svg>; sin ella el clip
+          // queda en coordenadas crudas y el líquido sale desplazado.
+          // La ruta de manifest NO pasa por aquí: sus `d` ya vienen
+          // horneados desde Python y no llevan matriz extra.
+          const m = accumulatedTransform(el, svg);
+          if (m) clone.setAttribute("transform", m);
           return clone;
         });
       }

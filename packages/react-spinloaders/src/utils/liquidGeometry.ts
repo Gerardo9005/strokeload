@@ -80,6 +80,56 @@ export function parseViewBox(
   return { ...DEFAULT_VIEWBOX };
 }
 
+/**
+ * Transformada acumulada de un elemento respecto a la raíz del <svg>,
+ * como atributo `transform="matrix(...)"` listo para un clon.
+ *
+ * Los logos exportados envuelven su geometría en
+ * `<g transform="translate(...) scale(...)">`: clonar el elemento SIN
+ * esa transformada deja el clipPath en las coordenadas crudas y el
+ * líquido aparece desplazado (v0.1.2). La matriz relativa sale de los
+ * CTM del navegador: rel = CTM(svg)⁻¹ · CTM(elemento) — el viewBox se
+ * cancela y queda el paso de coordenadas locales del elemento a
+ * coordenadas de usuario del <svg> raíz, que es el espacio en el que
+ * vive el clipPath (clipPathUnits="userSpaceOnUse").
+ *
+ * Devuelve null si la matriz es la identidad (nada que aplicar) o si
+ * getCTM no está disponible (jsdom, SSR): en ese caso el clon conserva
+ * su `transform` propio copiado y el comportamiento anterior.
+ */
+export function accumulatedTransform(
+  el: SVGElement,
+  svg: SVGSVGElement
+): string | null {
+  try {
+    const elCtm = (
+      el as unknown as SVGGraphicsElement
+    ).getCTM?.() as DOMMatrix | null | undefined;
+    const svgCtm = (
+      svg as unknown as SVGGraphicsElement
+    ).getCTM?.() as DOMMatrix | null | undefined;
+    if (!elCtm || !svgCtm) return null;
+    const rel = svgCtm.inverse().multiply(elCtm);
+    const { a, b, c, d, e, f } = rel;
+    if (![a, b, c, d, e, f].every((n) => Number.isFinite(n))) return null;
+    const EPS = 1e-9;
+    if (
+      Math.abs(a - 1) < EPS &&
+      Math.abs(b) < EPS &&
+      Math.abs(c) < EPS &&
+      Math.abs(d - 1) < EPS &&
+      Math.abs(e) < EPS &&
+      Math.abs(f) < EPS
+    ) {
+      return null;
+    }
+    const fmt = (n: number) => String(Math.round(n * 1e6) / 1e6);
+    return `matrix(${fmt(a)} ${fmt(b)} ${fmt(c)} ${fmt(d)} ${fmt(e)} ${fmt(f)})`;
+  } catch {
+    return null;
+  }
+}
+
 export interface LiquidLevel {
   /** Y (en unidades del viewBox) de la superficie del líquido. */
   surfaceY: number;
