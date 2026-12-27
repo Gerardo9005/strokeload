@@ -4,6 +4,14 @@ Librería **open-source (MIT)**, local-first y modular para convertir **el SVG p
 
 No es una colección de spinners prefabricados: el loader es **tu** logo, **tu** icono, con cinco variantes de animación y modo de progreso determinado (0–100). Sin canvas; la animación es CSS/SVG.
 
+[![npm @strokeload/react-spinloaders](https://img.shields.io/npm/v/@strokeload/react-spinloaders)](https://www.npmjs.com/package/@strokeload/react-spinloaders)
+[![npm @strokeload/core-schema](https://img.shields.io/npm/v/@strokeload/core-schema)](https://www.npmjs.com/package/@strokeload/core-schema)
+[![PyPI strokeload](https://img.shields.io/pypi/v/strokeload)](https://pypi.org/project/strokeload/)
+[![GitHub release](https://img.shields.io/github/v/release/Gerardo9005/strokeload)](https://github.com/Gerardo9005/strokeload/releases)
+[![License: MIT](https://img.shields.io/github/license/Gerardo9005/strokeload)](LICENSE)
+
+**▶ Demo en vivo: [gerardo9005.github.io/strokeload](https://gerardo9005.github.io/strokeload/)** — el playground publicado: elige un ejemplo o arrastra tu propio SVG y copia el código.
+
 ## Características
 
 - **Tres entradas en React:** un `manifest` generado por el CLI de Python, el texto crudo de un SVG (`svgString`) o un componente SVG propio como `children`.
@@ -17,33 +25,42 @@ No es una colección de spinners prefabricados: el loader es **tu** logo, **tu**
 
 ## Instalación y requisitos
 
-Requisitos: **Node.js 18+** y **pnpm** para el monorepo React; **Python 3.10+** para el CLI.
+Requisitos: **Node.js 18+** para el runtime React; **Python 3.10+** para el CLI.
 
-### CLI de Python
+### En un proyecto React (npm)
 
 ```bash
-cd packages/python-spinloaders
-pip install -e .
+npm install @strokeload/react-spinloaders
+```
+
+(Con pnpm: `pnpm add @strokeload/react-spinloaders`. El contrato `@strokeload/core-schema` llega como dependencia del paquete.)
+
+El componente importa sus estilos automáticamente al importarlo; si tu bundler lo requiere, los estilos también se exponen como subruta explícita:
+
+```ts
+import { SpinLoader } from "@strokeload/react-spinloaders";
+import "@strokeload/react-spinloaders/styles.css";
+```
+
+### CLI de Python (PyPI)
+
+```bash
+pip install strokeload
 strokeload --help
 ```
 
-### Monorepo (React, ejemplos y playground)
+### Desarrollo desde el código
+
+Para trabajar sobre el monorepo (runtime, ejemplos y playground) necesitas **pnpm**; para el CLI en modo editable, Python 3.10+:
 
 ```bash
+git clone https://github.com/Gerardo9005/strokeload.git
+cd strokeload
 pnpm install
 pnpm -r build
-```
 
-Como dependencia en un proyecto React (cuando se publique; ver «Estado de publicación»):
-
-```bash
-pnpm add @strokeload/react-spinloaders
-```
-
-y los estilos, que el componente importa automáticamente y también se exponen como subruta:
-
-```ts
-import "@strokeload/react-spinloaders/styles.css";
+cd packages/python-spinloaders
+pip install -e .
 ```
 
 ## Uso en React
@@ -320,11 +337,15 @@ strokeload/
 
 ## Playground
 
+**En vivo: [gerardo9005.github.io/strokeload](https://gerardo9005.github.io/strokeload/)** (se publica solo desde `main` con GitHub Actions; ver `.github/workflows/pages.yml`).
+
+En local:
+
 ```bash
 pnpm --filter @strokeload/playground dev
 ```
 
-Arrastra o selecciona un `.svg`, elige variante y modo, ajusta tamaño, velocidad, grosor de trazo, colores y `preserveColors`, mueve el slider de progreso en modo `progress`, y copia el código JSX equivalente. Sirve también como verificación visual de la librería.
+Trae tres ejemplos precargados (logo simple, logo múltiple y silueta para `liquid-fill`), o arrastra o selecciona tu propio `.svg`. Elige variante y modo, ajusta tamaño, velocidad, grosor de trazo, colores y `preserveColors`, mueve el slider de progreso en modo `progress`, y copia el código JSX equivalente. Sirve también como verificación visual de la librería.
 
 ## Configuración y variables de diseño
 
@@ -356,7 +377,7 @@ Paleta por defecto de la librería: trazo `#00F2FE`, trazo alternativo y líquid
 
 ## Estado de publicación
 
-v0.1.0 está **verificada y lista para publicar, pero aún no publicada**. Disponibilidad de nombres comprobada el 2026-12-27: `strokeload` libre en npm y en PyPI, y `@strokeload/react-spinloaders` libre en npm (consultas al registro sin resultados). La publicación se hará cuando el autor lo decida.
+**v0.1.0 publicada el 2026-12-27** en los tres frentes: [GitHub](https://github.com/Gerardo9005/strokeload/releases/tag/v0.1.0) (repo + release), npm ([`@strokeload/react-spinloaders`](https://www.npmjs.com/package/@strokeload/react-spinloaders) y [`@strokeload/core-schema`](https://www.npmjs.com/package/@strokeload/core-schema)) y [PyPI](https://pypi.org/project/strokeload/) (`strokeload`). El playground se publica en [GitHub Pages](https://gerardo9005.github.io/strokeload/) en cada push a `main`.
 
 ## Contribución
 

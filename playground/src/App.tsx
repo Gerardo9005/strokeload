@@ -1,6 +1,9 @@
 import { useMemo, useRef, useState } from "react";
 import { SpinLoader } from "@strokeload/react-spinloaders";
 import type { SpinMode, StrokeVariant } from "@strokeload/core-schema";
+import logoSingleSvg from "./assets/logo-single.svg?raw";
+import logoMultiSvg from "./assets/logo-multi.svg?raw";
+import siluetaSvg from "./assets/silueta-cerrada.svg?raw";
 
 const VARIANTS: Array<{ id: StrokeVariant; label: string }> = [
   { id: "stroke-draw", label: "Dibujo progresivo (stroke-draw)" },
@@ -13,6 +16,27 @@ const VARIANTS: Array<{ id: StrokeVariant; label: string }> = [
 const DEFAULT_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
   <path d="M50 8 L92 92 L8 92 Z" fill="none" stroke="#00F2FE" stroke-width="4"/>
 </svg>`;
+
+// Ejemplos precargados: son los fixtures del repo (fixtures/*.svg),
+// copiados a src/assets para que el visitante vea las variantes sin
+// tener que conseguir un SVG. `suggestVariant` se aplica al cargarlo.
+const EXAMPLES: Array<{
+  id: string;
+  label: string;
+  fileLabel: string;
+  svg: string;
+  suggestVariant?: StrokeVariant;
+}> = [
+  { id: "logo-single", label: "Logo simple", fileLabel: "logo-single.svg", svg: logoSingleSvg },
+  { id: "logo-multi", label: "Logo múltiple", fileLabel: "logo-multi.svg", svg: logoMultiSvg },
+  {
+    id: "silueta",
+    label: "Silueta (líquido)",
+    fileLabel: "silueta-cerrada.svg",
+    svg: siluetaSvg,
+    suggestVariant: "liquid-fill",
+  },
+];
 
 const LIB_DEFAULTS = { stroke: "#00F2FE", fill: "transparent", liquid: "#00A599", background: "transparent" };
 
@@ -30,13 +54,22 @@ export function App() {
   const [colorsTouched, setColorsTouched] = useState(false);
   const [copied, setCopied] = useState(false);
   const [dragOver, setDragOver] = useState(false);
+  const [activeExample, setActiveExample] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const readFile = (file: File) => {
     file.text().then((text) => {
       setSvgString(text);
       setFileName(file.name);
+      setActiveExample(null);
     });
+  };
+
+  const loadExample = (ex: (typeof EXAMPLES)[number]) => {
+    setSvgString(ex.svg);
+    setFileName(`Ejemplo: ${ex.fileLabel}`);
+    setActiveExample(ex.id);
+    if (ex.suggestVariant) setVariant(ex.suggestVariant);
   };
 
   const setColor = (key: keyof typeof colors) => (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -86,7 +119,7 @@ export function App() {
     <div className="page">
       <header>
         <h1>Strokeload <span>Playground</span></h1>
-        <p>Arrastra tu SVG, elige la animación y copia el código. Todo corre en local.</p>
+        <p>Arrastra tu SVG o elige un ejemplo, ajusta la animación y copia el código. Todo corre en tu navegador.</p>
       </header>
 
       <main className="layout">
@@ -113,6 +146,22 @@ export function App() {
               hidden
               onChange={(e) => { const f = e.target.files?.[0]; if (f) readFile(f); }}
             />
+          </div>
+
+          <div className="examples">
+            <span className="examples-label">O prueba un ejemplo:</span>
+            <div className="examples-chips">
+              {EXAMPLES.map((ex) => (
+                <button
+                  key={ex.id}
+                  type="button"
+                  className={`chip${activeExample === ex.id ? " active" : ""}`}
+                  onClick={() => loadExample(ex)}
+                >
+                  {ex.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           <label>

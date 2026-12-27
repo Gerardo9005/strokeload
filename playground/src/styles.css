@@ -56,6 +56,17 @@ header p { margin: 0 0 20px; color: var(--muted); }
 }
 .dropzone.over { background: rgba(0, 165, 153, 0.15); color: var(--text); }
 
+.examples { margin-top: 14px; }
+.examples-label { font-size: 13px; color: var(--muted); }
+.examples-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.chip {
+  background: var(--bg); color: var(--text);
+  border: 1px solid var(--line); border-radius: 999px;
+  padding: 6px 12px; font-size: 13px; cursor: pointer;
+}
+.chip:hover { border-color: var(--accent-2); }
+.chip.active { background: var(--accent-2); border-color: var(--accent-2); color: #fff; }
+
 .stage-box {
   display: flex; align-items: center; justify-content: center;
   min-height: 300px;

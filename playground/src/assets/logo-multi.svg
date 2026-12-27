@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 80">
+  <path id="ola" d="M5 40 C 25 5, 45 75, 65 40 S 105 5, 115 40" stroke="#00F2FE" stroke-width="4" fill="none"/>
+  <path id="base" d="M10 65 H110" stroke="#00A599" stroke-width="4" fill="none"/>
+  <path id="punto" d="M60 12 v10 M55 17 h10" stroke="#00F2FE" stroke-width="3" fill="none"/>
+</svg>
