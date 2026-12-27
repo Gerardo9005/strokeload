@@ -1,7 +1,7 @@
 {
   "name": "@strokeload/react-spinloaders",
   "version": "0.1.0",
-  "description": "Componente React de strokeload: anima el SVG del usuario como spinloader.",
+  "description": "React component that turns your own SVG into an animated loader: stroke draw/reveal, liquid fill, 3D cube faces, stroke color and real progress mode.",
   "license": "MIT",
   "type": "module",
   "main": "dist/index.js",
@@ -37,5 +37,27 @@
     "react-dom": "^18.3.1",
     "typescript": "^5.6.0",
     "vitest": "^2.1.9"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Gerardo9005/strokeload.git"
+  },
+  "homepage": "https://github.com/Gerardo9005/strokeload#readme",
+  "bugs": {
+    "url": "https://github.com/Gerardo9005/strokeload/issues"
+  },
+  "keywords": [
+    "strokeload",
+    "svg",
+    "loader",
+    "spinner",
+    "spinloader",
+    "react",
+    "animation",
+    "progress"
+  ],
+  "author": "Gerardo Gonz\u00e1lez Ram\u00edrez (DeveloperSpace)",
+  "publishConfig": {
+    "access": "public"
   }
 }

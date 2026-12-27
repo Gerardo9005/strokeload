@@ -1,17 +1,49 @@
 {
   "name": "@strokeload/core-schema",
   "version": "0.1.0",
-  "description": "Contrato único de datos de strokeload: tipos TS, JSON Schema del manifest y presets.",
+  "description": "Framework-agnostic data contract for Strokeload: TypeScript types, the manifest JSON Schema and presets.",
   "license": "MIT",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" },
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
     "./manifest.schema.json": "./manifest.schema.json",
     "./presets.json": "./presets.json"
   },
-  "files": ["dist", "manifest.schema.json", "presets.json"],
-  "scripts": { "build": "tsc -p tsconfig.json" },
-  "devDependencies": { "typescript": "^5.6.0" }
+  "files": [
+    "dist",
+    "manifest.schema.json",
+    "presets.json"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Gerardo9005/strokeload.git"
+  },
+  "homepage": "https://github.com/Gerardo9005/strokeload#readme",
+  "bugs": {
+    "url": "https://github.com/Gerardo9005/strokeload/issues"
+  },
+  "keywords": [
+    "strokeload",
+    "svg",
+    "loader",
+    "spinner",
+    "schema",
+    "manifest",
+    "typescript"
+  ],
+  "author": "Gerardo Gonz\u00e1lez Ram\u00edrez (DeveloperSpace)",
+  "publishConfig": {
+    "access": "public"
+  }
 }
