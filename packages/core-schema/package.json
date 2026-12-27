@@ -1,6 +1,6 @@
 {
   "name": "@strokeload/core-schema",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Framework-agnostic data contract for Strokeload: TypeScript types, the manifest JSON Schema and presets.",
   "license": "MIT",
   "type": "module",
