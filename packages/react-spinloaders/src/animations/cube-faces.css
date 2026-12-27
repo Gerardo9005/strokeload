@@ -1,11 +1,19 @@
-/* cube-faces: cubo 3D de 6 caras con rotación acumulativa */
+/* cube-faces: cubo 3D de 6 caras con rotación acumulativa.
+   La escena y el cubo son <span>: SIN display:block serían cajas en
+   línea, y a una caja en línea no se le aplican width/height ni
+   transform/transform-style — el cubo colapsaba a tamaño cero y las
+   caras (position:absolute; inset:0 contra esa caja) con él, así que
+   la variante se veía completamente vacía. display:block en ambos es
+   lo que hace real el contexto 3D (perspective + preserve-3d). */
 .sl-cube-scene {
+  display: block;
   width: 100%;
   height: 100%;
   perspective: 480px;
 }
 
 .sl-cube {
+  display: block;
   position: relative;
   width: 100%;
   height: 100%;
@@ -20,6 +28,17 @@
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+/* El SVG de cada cara llega sin width/height propios (solo viewBox):
+   sin esta regla su tamaño depende del contenido reemplazado por
+   defecto del navegador y la cara se pinta vacía o desbordada. Con
+   100%x100% y el preserveAspectRatio por defecto del SVG, la cara
+   muestra el arte completo y centrado. */
+.sl-cube-face svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .sl-cube-face--front  { transform: translateZ(calc(var(--sl-size) / 2)); }

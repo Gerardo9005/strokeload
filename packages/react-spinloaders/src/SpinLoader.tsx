@@ -161,6 +161,25 @@ export const SpinLoader: React.FC<SpinLoaderProps> = ({
       if (typeof len === "number" && len > 0) {
         el.style.setProperty("--sl-dash", String(len));
         el.style.setProperty("stroke-dasharray", String(len));
+        // Los @keyframes de trazo (sl-draw / sl-reveal) leen
+        // var(--sl-dash), pero la animación CSS nace en el primer
+        // pintado, ANTES de que este efecto asigne la longitud real:
+        // en ese momento --sl-dash aún no existe y el ciclo puede
+        // quedar creado con el valor de respaldo (240) en lugar de la
+        // longitud del trazo — en un trazo de 80 el ciclo de dibujo
+        // se deforma hasta no percibirse, mientras que en uno de ~272
+        // el error casi no se nota. Se reinicia la animación con el
+        // valor ya puesto: animation:none + reflow forzado la destruye
+        // y al retirar el inline se recrea con el --sl-dash correcto.
+        if (
+          !isProgress &&
+          (effectiveVariant === "stroke-draw" ||
+            effectiveVariant === "stroke-reveal")
+        ) {
+          el.style.animation = "none";
+          void root.offsetHeight; // reflow: aplica el animation:none
+          el.style.animation = "";
+        }
       }
       // D6 (Fase 3): en mode="progress", stroke-draw/stroke-reveal quedan
       // FIJOS en el avance: dashoffset = longitud × (1 − progress/100),
@@ -321,6 +340,20 @@ export const SpinLoader: React.FC<SpinLoaderProps> = ({
 
     // Después de <defs> y antes de la geometría original: contorno encima.
     svg.insertBefore(group, defs.nextSibling);
+
+    // El contorno se pinta ENCIMA del líquido, y eso incluye su relleno:
+    // una silueta con fill opaco (p. ej. el fixture silueta-cerrada.svg,
+    // fill="#10222E") tapa el líquido por completo — el nivel y su
+    // animación de vaivén existen en el DOM pero jamás se ven. En
+    // liquid-fill el relleno de la silueta ES el líquido, así que el
+    // fill propio de la geometría original se neutraliza; el trazo
+    // (stroke) no se toca y el contorno se sigue reconociendo.
+    svg
+      .querySelectorAll<SVGGeometryElement>(GEOMETRY_SELECTOR)
+      .forEach((el) => {
+        if (el.closest("[data-sl-liquid]")) return;
+        el.style.setProperty("fill", "none");
+      });
   }, [
     variant,
     liquidFallback,
