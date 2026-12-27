@@ -256,15 +256,22 @@ describe("F3: contorno de la paleta para elementos sin trazo (decisión de Gerar
     expect(p.style.getPropertyValue("stroke")).toContain("#00FF00");
   });
 
-  it("liquid-fill NO aplica el contorno de paleta (no es variante de trazo)", () => {
+  it("liquid-fill NO usa la marca de paleta: tiene su propio contorno estático (data-sl-liquid-outline)", () => {
+    // Rediseño según la referencia de Gerardo: liquid-fill no es
+    // variante de trazo (sin marca data-sl-palette-stroke ni dash),
+    // pero su capa superior SÍ da contorno estático al recipiente con
+    // el mecanismo propio data-sl-liquid-outline.
     const { container } = render(
       <SpinLoader variant="liquid-fill" svgString={FILL_ONLY_SVG} />
     );
-    const p = container.querySelector(
-      ".sl-svg path"
+    // El path ORIGINAL (no el clon del clipPath, que vive en <defs>).
+    const p = Array.from(container.querySelectorAll(".sl-svg path")).find(
+      (el) => !el.closest("defs") && !el.closest("[data-sl-liquid]")
     ) as unknown as SVGGeometryElement;
-    expect(p.style.getPropertyValue("stroke")).toBe("");
+    expect(p).toBeDefined();
     expect(p.getAttribute("data-sl-palette-stroke")).toBeNull();
+    expect(p.getAttribute("data-sl-liquid-outline")).toBe("true");
+    expect(p.style.getPropertyValue("stroke")).toBe("var(--sl-stroke)");
   });
 
   it("humo con el logo externo: toda su geometría (rect + 3 paths) gana contorno", () => {

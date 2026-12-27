@@ -193,10 +193,20 @@ describe("D7: líquido con silueta", () => {
     // El contorno original sigue presente FUERA del clip (visible encima).
     const allPaths = Array.from(container.querySelectorAll("path"));
     const contour = allPaths.filter((p) => !clip!.contains(p));
-    expect(contour.length).toBe(1);
-    expect(contour[0].getAttribute("d")).toBe(TRIANGLE_D);
-    // Ya no existe la ola HTML del diseño anterior.
-    expect(container.querySelector(".sl-liquid-wave")).toBeNull();
+    // El contorno original + la ola viajera (un <path> dentro del grupo).
+    const contourOnly = contour.filter(
+      (p) => !p.classList.contains("sl-liquid-wave")
+    );
+    expect(contourOnly.length).toBe(1);
+    expect(contourOnly[0].getAttribute("d")).toBe(TRIANGLE_D);
+    // La ola ya no es un elemento HTML: es un <path> SVG dentro del
+    // grupo del líquido (rediseño según la referencia de Gerardo).
+    const wave = container.querySelector(".sl-liquid-wave")!;
+    expect(wave).not.toBeNull();
+    expect(wave.tagName.toLowerCase()).toBe("path");
+    expect(container.querySelector(".sl-liquid-group")!.contains(wave)).toBe(
+      true
+    );
   });
 
   it("la geometría del clip puede salir del manifest (paths de la Fase 1)", () => {
@@ -222,8 +232,14 @@ describe("D7: líquido con silueta", () => {
     // viewBox 0 0 100 100: superficie a 35 desde arriba, cuerpo de 65.
     expect(body.getAttribute("y")).toBe("35");
     expect(body.getAttribute("height")).toBe("65");
-    const wave = container.querySelector(".sl-liquid-wave-el")!;
-    expect(wave.getAttribute("cy")).toBe("35");
+    // La ola viajera (rediseño) es un <path> cuya superficie media se
+    // ancla EXACTAMENTE a la misma superficie: su `d` arranca en y=35.
+    const wave = container.querySelector(".sl-liquid-wave")!;
+    expect(wave).not.toBeNull();
+    expect(wave.tagName.toLowerCase()).toBe("path");
+    const m = /^M\s+([\d.-]+)\s+([\d.-]+)/.exec(wave.getAttribute("d") ?? "");
+    expect(m).not.toBeNull();
+    expect(Number(m![2])).toBe(35);
     // Sin bucle en progress: la clase que apaga la animación está presente.
     expect(
       container.querySelector(".sl-root")!.classList.contains("sl-mode-progress")

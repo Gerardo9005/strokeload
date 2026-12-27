@@ -148,8 +148,10 @@ describe("S3: liquid-fill con silueta de relleno opaco", () => {
     // El contorno original (fuera del clipPath) ya no tapa el líquido:
     // su fill inline es "none" y su stroke se conserva intacto.
     const clip = container.querySelector("clipPath")!;
+    // Fuera del clip quedan el contorno original y la ola viajera
+    // (un <path> dentro del grupo del líquido, rediseño).
     const contour = Array.from(container.querySelectorAll("path")).filter(
-      (p) => !clip.contains(p)
+      (p) => !clip.contains(p) && !p.classList.contains("sl-liquid-wave")
     );
     expect(contour.length).toBe(1);
     expect(
@@ -191,26 +193,46 @@ describe("S3-bis: el clip ya no vive en el nodo animado y el vaivén se percibe"
     expect(container.querySelectorAll(".sl-liquid-group").length).toBe(1);
     // Cuerpo y ola siguen dentro del grupo animado.
     expect(group.querySelector(".sl-liquid-body")).not.toBeNull();
-    expect(group.querySelector(".sl-liquid-wave-el")).not.toBeNull();
+    expect(group.querySelector(".sl-liquid-wave")).not.toBeNull();
   });
 
-  it("la ola tiene más presencia: ry = 9% del alto y fill con --sl-liquid-wave", () => {
+  it("la ola es un path viajero: cubre >=2× el ancho, shift de un periodo y fill con --sl-liquid-wave", () => {
     const { container } = render(
       <SpinLoader variant="liquid-fill" svgString={OPAQUE_SILHOUETTE_SVG} />
     );
-    const wave = container.querySelector(".sl-liquid-wave-el")!;
-    // viewBox 0 0 100 100 -> ry = 9 (antes 5: su giro apenas movía la
-    // superficie, ~6px de jitter en el muestreo de la demo).
-    expect(wave.getAttribute("ry")).toBe("9");
+    const wave = container.querySelector(".sl-liquid-wave")!;
+    expect(wave.tagName.toLowerCase()).toBe("path");
+    // viewBox 0 0 100 100: la ola cubre 2×100 + periodo(25) = 225.
+    const d = wave.getAttribute("d")!;
+    const nums = Array.from(d.matchAll(/-?\d*\.?\d+/g)).map((m) =>
+      Number(m[0])
+    );
+    expect(Math.max(...nums)).toBeGreaterThanOrEqual(200);
+    // El viaje en X es exactamente un periodo: 100/4 = 25.
+    expect(
+      (wave as SVGGeometryElement).style.getPropertyValue("--sl-wave-shift")
+    ).toBe("-25px");
     expect(
       (wave as SVGGeometryElement).style.getPropertyValue("fill")
     ).toContain("--sl-liquid-wave");
+    // La elipse que rotaba desapareció del todo.
+    expect(container.querySelector(".sl-liquid-wave-el")).toBeNull();
+    expect(container.querySelector("ellipse")).toBeNull();
   });
 
   it("el vaivén CSS amplía su amplitud (18% / -30%) y la variable de la ola tiene default", () => {
     const css = cssOf("liquid-fill.css");
     expect(css).toContain("translateY(18%)");
     expect(css).toContain("translateY(-30%)");
+    // Ola viajera: keyframes de translateX con la distancia por variable
+    // y la rotación de la elipse fuera del CSS.
+    expect(css).toContain("@keyframes sl-liquid-wave-x");
+    expect(css).toContain("translateX(var(--sl-wave-shift");
+    expect(css).not.toContain("sl-liquid-spin");
+    expect(css).not.toContain(".sl-liquid-wave-el");
+    // En progress solo se apaga el vaivén Y del grupo; la ola no se
+    // apaga (su viaje en X no altera el nivel exacto).
+    expect(css).not.toMatch(/\.sl-mode-progress[^{]*\.sl-liquid-wave/);
     // El default aclarado de --sl-liquid-wave vive en la base común y
     // se deriva de --sl-liquid con color-mix.
     const base = cssOf("strokeload.css");

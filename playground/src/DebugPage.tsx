@@ -4,6 +4,7 @@ import siluetaSvg from "./assets/silueta-cerrada.svg?raw";
 import logoMultiSvg from "./assets/logo-multi.svg?raw";
 import logoSingleSvg from "./assets/logo-single.svg?raw";
 import logoExternoSvg from "./assets/logo-externo.svg?raw";
+import apaisadoSvg from "./assets/apaisado.svg?raw";
 
 // Página de diagnóstico (#debug): monta casos fijos y vuelca a texto, cada
 // 400 ms, los valores COMPUTADOS reales (transform, dashoffset, stroke) de
@@ -50,6 +51,14 @@ function Cases() {
         <p>E · stroke-color · logo externo</p>
         <SpinLoader svgString={logoExternoSvg} variant="stroke-color" size={200} speedMs={1800} strokeWidth={4} />
       </div>
+      <div id="case-f" style={box}>
+        <p>F · liquid-fill · logo externo (con placa)</p>
+        <SpinLoader svgString={logoExternoSvg} variant="liquid-fill" size={200} speedMs={1800} />
+      </div>
+      <div id="case-g" style={box}>
+        <p>G · liquid-fill · apaisado sin placa (400×100)</p>
+        <SpinLoader svgString={apaisadoSvg} variant="liquid-fill" size={200} speedMs={1800} />
+      </div>
     </div>
   );
 }
@@ -92,6 +101,26 @@ function Readout() {
       const rectE = q("case-e", "rect");
       parts.push(
         `E path1 stroke=${cs(pathE)?.stroke ?? "?"} | rect stroke=${cs(rectE)?.stroke ?? "?"}`
+      );
+
+      // F: el primer path ORIGINAL del logo (ni el clon del clip ni la
+      // ola): fill/stroke computados, transform del grupo y nº de hijos
+      // del clipPath (la placa NO debe estar entre ellos).
+      const origF = Array.from(
+        document.querySelectorAll("#case-f .sl-svg path")
+      ).find(
+        (p) => !p.closest("defs") && !p.closest("[data-sl-liquid]")
+      ) as Element | undefined;
+      const groupF = q("case-f", ".sl-liquid-group");
+      const clipF = q("case-f", "clipPath");
+      parts.push(
+        `F path1 fill=${cs(origF ?? null)?.fill ?? "?"} stroke=${cs(origF ?? null)?.stroke ?? "?"} groupTransform=${cs(groupF)?.transform ?? "?"} clipHijos=${clipF ? clipF.childElementCount : "?"}`
+      );
+
+      const groupG = q("case-g", ".sl-liquid-group");
+      const clipG = q("case-g", "clipPath");
+      parts.push(
+        `G groupTransform=${cs(groupG)?.transform ?? "?"} clipHijos=${clipG ? clipG.childElementCount : "?"}`
       );
 
       setLines((prev) => [...prev.slice(-14), parts.join(" · ")]);

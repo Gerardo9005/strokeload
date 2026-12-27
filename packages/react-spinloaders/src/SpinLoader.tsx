@@ -5,10 +5,14 @@ import { faceToMarkup, resolveSvgContent } from "./utils/normalizeInput";
 import { sanitizeSvgMarkup } from "./utils/sanitizeSvg";
 import {
   accumulatedTransform,
+  boundsCoverViewBox,
+  elementBoundsInViewBoxSpace,
   isClosedGeometryElement,
   isClosedPathData,
   liquidLevel,
   parseViewBox,
+  pathDataBounds,
+  wavePathData,
 } from "./utils/liquidGeometry";
 import { DEFAULT_CUBE_SEQUENCE, nextCubeStep } from "./cube/sequence";
 import "./animations/strokeload.css";
@@ -261,6 +265,16 @@ export const SpinLoader: React.FC<SpinLoaderProps> = ({
         el.style.removeProperty("stroke-width");
         el.removeAttribute("data-sl-palette-stroke");
       }
+      // El contorno estático de liquid-fill (data-sl-liquid-outline) se
+      // retira si la variante cambia a otra: es exclusivo de esa capa.
+      if (
+        variant !== "liquid-fill" &&
+        el.getAttribute("data-sl-liquid-outline")
+      ) {
+        el.style.removeProperty("stroke");
+        el.style.removeProperty("stroke-width");
+        el.removeAttribute("data-sl-liquid-outline");
+      }
       if (stagger) {
         el.style.setProperty("animation-delay", `${i * stagger}ms`);
       }
@@ -294,22 +308,27 @@ export const SpinLoader: React.FC<SpinLoaderProps> = ({
     setLiquidFallback(false);
   }, [markup, children, manifest]);
 
-  // D7 (Fase 3): líquido recortado con la SILUETA del propio SVG.
-  // Tras montar, dentro del <svg> renderizado se inserta:
-  //   <defs><clipPath id=único clipPathUnits="userSpaceOnUse">geometría</clipPath></defs>
-  //   <g clip-path="url(#único)" class="sl-liquid-clip">
-  //     <g class="sl-liquid-group">cuerpo + ola</g>
-  //   </g>
-  // ANTES de la geometría original, que queda pintada encima (el contorno
-  // se sigue reconociendo sobre el líquido).
-  // S3-bis: el clip vive en un <g> EXTERIOR estático y la animación de
-  // vaivén en el <g> INTERIOR. Clip-path y transform CSS en el MISMO
+  // D7 (Fase 3) + rediseño según la referencia de Gerardo (tres capas):
+  // líquido recortado con la SILUETA del propio SVG. Tras montar, dentro
+  // del <svg> renderizado se apilan:
+  //   (1) el líquido: <defs><clipPath id=único>silueta</clipPath></defs>
+  //       y <g class="sl-liquid-clip" clip-path="url(#único)"> (estático)
+  //         <g class="sl-liquid-group">cuerpo + OLA VIAJERA</g> (vaivén Y)
+  //       </g>, insertado ANTES de la geometría original;
+  //   (2) la geometría original encima, como CONTORNO ESTÁTICO: su fill
+  //       se neutraliza y, si no trae trazo propio, gana el de la paleta
+  //       (marca data-sl-liquid-outline) — el borde nunca se mueve ni
+  //       lo recorta el oleaje, como en la referencia.
+  // S3-bis se mantiene: el clip vive en un <g> EXTERIOR estático y la
+  // animación en el <g> INTERIOR (clip-path y transform CSS en el MISMO
   // nodo SVG es la combinación bajo sospecha de que Blink/WebView deje
-  // de repintar el nodo animado (en la demo en vivo el nivel se veía,
-  // pero la superficie no se movía); separados, el recorte es estático
-  // y el movimiento ocurre en un nodo sin clip. La geometría del clip sale
-  // del manifest (paths ya convertidos en la Fase 1) o, sin manifest, de
-  // clonar los elementos geométricos del markup sanitizado ya renderizado.
+  // de repintar el nodo animado).
+  // PLACA DE FONDO (backdrop): un rect (o su path horneado) que cubre
+  // >=98% del área del viewBox NO es la silueta cuando existe OTRA
+  // geometría cerrada utilizable: es el fondo del logo (el patrón de
+  // exportación trae la placa y encima las figuras). Queda FUERA del
+  // clip, su fill NO se neutraliza y no recibe contorno. Si es la ÚNICA
+  // geometría cerrada, sigue siendo la silueta (sin cambio).
   // Criterio de silueta utilizable y fallback: ver utils/liquidGeometry.ts
   // (P3: sin silueta cerrada -> aviso por consola y caída a stroke-draw).
   useEffect(() => {
@@ -321,43 +340,96 @@ export const SpinLoader: React.FC<SpinLoaderProps> = ({
 
     const SVGNS = "http://www.w3.org/2000/svg";
 
-    // Idempotencia: una pasada anterior (re-render, StrictMode) se retira.
+    // Idempotencia: una pasada anterior (re-render, StrictMode) se retira
+    // — la maquinaria [data-sl-liquid] y los contornos que se hubieran
+    // aplicado sobre la geometría original.
     svg.querySelectorAll("[data-sl-liquid]").forEach((n) => n.remove());
+    svg
+      .querySelectorAll<SVGGeometryElement>("[data-sl-liquid-outline]")
+      .forEach((el) => {
+        el.style.removeProperty("stroke");
+        el.style.removeProperty("stroke-width");
+        el.removeAttribute("data-sl-liquid-outline");
+      });
 
-    // --- Geometría para el clip -------------------------------------------
+    // La geometría ORIGINAL (antes de insertar nada) sirve para el clip,
+    // para detectar la placa y para la capa de contorno.
+    const geoEls = Array.from(
+      svg.querySelectorAll<SVGGeometryElement>(GEOMETRY_SELECTOR)
+    );
+    const vb = parseViewBox(manifest?.viewBox ?? svg.getAttribute("viewBox"));
+
+    // --- Placa de fondo y geometría para el clip --------------------------
     let clipChildren: SVGElement[] = [];
+    let backdropEl: SVGGeometryElement | null = null;
     const manifestClosed = (manifest?.paths ?? []).some((p) =>
       isClosedPathData(p.d)
     );
     if (manifest?.paths?.length && manifestClosed) {
-      clipChildren = manifest.paths.map((p) => {
-        const el = document.createElementNS(SVGNS, "path");
-        el.setAttribute("d", p.d);
-        return el;
+      // Ruta manifest: los `d` ya vienen horneados en el espacio del
+      // viewBox; la placa se detecta por los bounds de cada `d`.
+      let bIdx = -1;
+      manifest.paths.forEach((p, i) => {
+        if (bIdx >= 0) return;
+        const b = pathDataBounds(p.d);
+        if (b && boundsCoverViewBox(b, vb)) bIdx = i;
       });
-    } else {
-      const geoEls = Array.from(
-        svg.querySelectorAll<SVGGeometryElement>(GEOMETRY_SELECTOR)
+      const otherClosed = manifest.paths.some(
+        (p, i) => i !== bIdx && isClosedPathData(p.d)
       );
+      if (bIdx >= 0 && !otherClosed) bIdx = -1; // placa única = silueta
+      if (bIdx >= 0) {
+        // El elemento DOM equivalente (mismo orden documental que los
+        // paths del manifest) queda exento de neutralización/contorno.
+        backdropEl = geoEls[bIdx] ?? null;
+      }
+      clipChildren = manifest.paths
+        .filter((_, i) => i !== bIdx)
+        .map((p) => {
+          const el = document.createElementNS(SVGNS, "path");
+          el.setAttribute("d", p.d);
+          return el;
+        });
+    } else {
       const domClosed = geoEls.some((el) =>
         isClosedGeometryElement(el.tagName, el.getAttribute("d"))
       );
       if (domClosed) {
-        clipChildren = geoEls.map((el) => {
-          const clone = el.cloneNode(false) as SVGElement;
-          clone.removeAttribute("id");
-          clone.removeAttribute("style");
-          clone.removeAttribute("class");
-          // v0.1.2: si el elemento vive bajo un <g transform="..."> (o
-          // trae transform propio), el clon necesita la transformada
-          // ACUMULADA respecto a la raíz del <svg>; sin ella el clip
-          // queda en coordenadas crudas y el líquido sale desplazado.
-          // La ruta de manifest NO pasa por aquí: sus `d` ya vienen
-          // horneados desde Python y no llevan matriz extra.
-          const m = accumulatedTransform(el, svg);
-          if (m) clone.setAttribute("transform", m);
-          return clone;
-        });
+        // Placa: primer elemento cerrado que cubre >=98% del viewBox
+        // existiendo OTRA geometría cerrada utilizable.
+        for (const el of geoEls) {
+          if (!isClosedGeometryElement(el.tagName, el.getAttribute("d"))) {
+            continue;
+          }
+          const b = elementBoundsInViewBoxSpace(el, svg);
+          if (!b || !boundsCoverViewBox(b, vb)) continue;
+          const otherClosed = geoEls.some(
+            (o) =>
+              o !== el &&
+              isClosedGeometryElement(o.tagName, o.getAttribute("d"))
+          );
+          if (otherClosed) {
+            backdropEl = el;
+            break;
+          }
+        }
+        clipChildren = geoEls
+          .filter((el) => el !== backdropEl)
+          .map((el) => {
+            const clone = el.cloneNode(false) as SVGElement;
+            clone.removeAttribute("id");
+            clone.removeAttribute("style");
+            clone.removeAttribute("class");
+            // v0.1.2: si el elemento vive bajo un <g transform="..."> (o
+            // trae transform propio), el clon necesita la transformada
+            // ACUMULADA respecto a la raíz del <svg>; sin ella el clip
+            // queda en coordenadas crudas y el líquido sale desplazado.
+            // La ruta de manifest NO pasa por aquí: sus `d` ya vienen
+            // horneados desde Python y no llevan matriz extra.
+            const m = accumulatedTransform(el, svg);
+            if (m) clone.setAttribute("transform", m);
+            return clone;
+          });
       }
     }
 
@@ -373,8 +445,6 @@ export const SpinLoader: React.FC<SpinLoaderProps> = ({
       return;
     }
 
-    const vb = parseViewBox(manifest?.viewBox ?? svg.getAttribute("viewBox"));
-
     // --- clipPath ----------------------------------------------------------
     const defs = document.createElementNS(SVGNS, "defs");
     defs.setAttribute("data-sl-liquid", "defs");
@@ -385,10 +455,10 @@ export const SpinLoader: React.FC<SpinLoaderProps> = ({
     defs.appendChild(clipPath);
     svg.insertBefore(defs, svg.firstChild);
 
-    // --- Cuerpo del líquido -------------------------------------------------
+    // --- Cuerpo y ola del líquido -------------------------------------------
     // En progress el nivel es exacto (liquidLevel); en indeterminate el
     // nivel base es 55% y la animación CSS lo hace subir y bajar en bucle
-    // DENTRO del recorte. En progress no hay bucle (.sl-mode-progress).
+    // DENTRO del recorte. En progress no hay bucle de nivel (.sl-mode-progress).
     const { surfaceY, bodyHeight } = isProgress
       ? liquidLevel(vb, clampedProgress)
       : { surfaceY: vb.minY + vb.height * 0.45, bodyHeight: vb.height * 0.55 };
@@ -414,37 +484,51 @@ export const SpinLoader: React.FC<SpinLoaderProps> = ({
     body.setAttribute("style", "fill: var(--sl-liquid)");
     group.appendChild(body);
 
-    const wave = document.createElementNS(SVGNS, "ellipse");
-    wave.setAttribute("class", "sl-liquid-wave-el");
-    wave.setAttribute("cx", String(vb.minX + vb.width / 2));
-    wave.setAttribute("cy", String(surfaceY));
-    wave.setAttribute("rx", String(vb.width * 0.65));
-    // S3-bis: ola con más presencia (ry 5% -> 9% del alto) y tinte más
-    // claro que el cuerpo (--sl-liquid-wave, con respaldo a --sl-liquid)
-    // para que la superficie en movimiento se distinga del nivel.
-    wave.setAttribute("ry", String(Math.max(1, vb.height * 0.09)));
+    // Ola VIAJERA (referencia de Gerardo): sustituye a la elipse que
+    // rotaba. Es un path ondulado periódico (periodo = ancho/4) que
+    // cubre 2× el ancho + 1 periodo y baja hasta el fondo; su animación
+    // CSS lo desplaza en X de 0 a −periodo (var --sl-wave-shift) en
+    // bucle lineal: oleaje continuo sin costura. La superficie media
+    // queda anclada a surfaceY — en progress el nivel sigue EXACTO y
+    // la ola puede seguir viajando (el viaje en X no altera el nivel).
+    const waveGeo = wavePathData(vb, surfaceY);
+    const wave = document.createElementNS(SVGNS, "path");
+    wave.setAttribute("class", "sl-liquid-wave");
+    wave.setAttribute("d", waveGeo.d);
     wave.setAttribute(
       "style",
-      "fill: var(--sl-liquid-wave, var(--sl-liquid))"
+      `fill: var(--sl-liquid-wave, var(--sl-liquid)); ` +
+        `--sl-wave-shift: ${-waveGeo.period}px`
     );
     group.appendChild(wave);
 
     // Después de <defs> y antes de la geometría original: contorno encima.
     svg.insertBefore(clipWrap, defs.nextSibling);
 
-    // El contorno se pinta ENCIMA del líquido, y eso incluye su relleno:
-    // una silueta con fill opaco (p. ej. el fixture silueta-cerrada.svg,
-    // fill="#10222E") tapa el líquido por completo — el nivel y su
-    // animación de vaivén existen en el DOM pero jamás se ven. En
-    // liquid-fill el relleno de la silueta ES el líquido, así que el
-    // fill propio de la geometría original se neutraliza; el trazo
-    // (stroke) no se toca y el contorno se sigue reconociendo.
-    svg
-      .querySelectorAll<SVGGeometryElement>(GEOMETRY_SELECTOR)
-      .forEach((el) => {
-        if (el.closest("[data-sl-liquid]")) return;
-        el.style.setProperty("fill", "none");
-      });
+    // --- Capa superior: el contorno del recipiente (referencia) ------------
+    // La geometría original se pinta ENCIMA del líquido. Su relleno se
+    // neutraliza (un fill opaco taparía el líquido: en liquid-fill el
+    // relleno de la silueta ES el líquido) y el contorno queda ESTÁTICO:
+    // el trazo propio si lo trae; si no trae, el de la paleta, marcado
+    // con data-sl-liquid-outline para poder retirarlo. La PLACA de
+    // fondo no se toca: conserva su fill y no recibe contorno.
+    geoEls.forEach((el) => {
+      if (el === backdropEl) return;
+      el.style.setProperty("fill", "none");
+      if (!hasEffectiveStroke(el)) {
+        el.style.setProperty("stroke", "var(--sl-stroke)");
+        if (
+          !el.getAttribute("stroke-width") &&
+          !el.style.getPropertyValue("stroke-width")
+        ) {
+          el.style.setProperty(
+            "stroke-width",
+            "var(--sl-stroke-width, 1)"
+          );
+        }
+        el.setAttribute("data-sl-liquid-outline", "true");
+      }
+    });
   }, [
     variant,
     liquidFallback,
