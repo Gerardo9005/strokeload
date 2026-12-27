@@ -250,6 +250,7 @@ export function App() {
           <pre className="code">{code}</pre>
         </section>
       </main>
+      <footer className="foot">Strokeload · Hecho en México — From Mexico 🇲🇽</footer>
     </div>
   );
 }

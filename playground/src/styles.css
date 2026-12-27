@@ -92,6 +92,10 @@ header p { margin: 0 0 20px; color: var(--muted); }
   padding: 14px; overflow-x: auto; max-width: 100%;
   font-size: 13px; line-height: 1.5;
 }
+.foot {
+  margin-top: 28px; text-align: center;
+  color: var(--muted, #7d8fa3); font-size: 13px;
+}
 
 @media (max-width: 560px) {
   .page { padding: 16px 10px 32px; }
