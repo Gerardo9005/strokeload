@@ -1,0 +1,58 @@
+@import "./stroke-reveal.css";
+@import "./stroke-draw.css";
+@import "./stroke-color.css";
+@import "./liquid-fill.css";
+@import "./cube-faces.css";
+
+/* Base compartida de strokeload */
+.sl-root {
+  --sl-size: 64px;
+  --sl-speed: 1800ms;
+  --sl-stroke: #00f2fe;
+  --sl-stroke-alt: #00a599;
+  --sl-fill: transparent;
+  --sl-liquid: #00a599;
+  /* Ola del liquid-fill: el mismo líquido aclarado, para que la
+     superficie se distinga del cuerpo. Se resuelve contra el
+     --sl-liquid efectivo de la instancia (incluido el que fije
+     styleVars por props); el usuario puede fijar --sl-liquid-wave
+     directamente. Si color-mix no está soportado, la variable queda
+     inválida y el fill de la ola cae a var(--sl-liquid). */
+  --sl-liquid-wave: color-mix(in srgb, var(--sl-liquid) 55%, #ffffff);
+  --sl-bg: transparent;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--sl-size);
+  height: var(--sl-size);
+  background: var(--sl-bg);
+}
+
+.sl-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* El <svg> inyectado llena la caja del componente TRAIGA O NO
+   width/height propios: un logo exportado (Illustrator/Figma) suele
+   declarar su tamaño natural (p. ej. width="512" height="512") y sin
+   esta regla se renderiza a ese tamaño dentro de una caja de 64/140px,
+   desbordándola — la demo con un SVG externo lo mostró gigante y
+   fragmentado en todas las variantes de la rama principal, mientras
+   cube-faces (que ya traía su regla por cara) se veía bien. La
+   normalización es por CSS: los atributos del SVG del usuario no se
+   tocan. */
+.sl-svg svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.sl-reduced *,
+.sl-reduced *::before,
+.sl-reduced *::after {
+  animation: none !important;
+  transition: none !important;
+}

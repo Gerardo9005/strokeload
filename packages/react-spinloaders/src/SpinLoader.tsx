@@ -18,7 +18,7 @@ import {
   sanitizeSvgMarkup,
   wavePathData,
 } from "@strokeload/core";
-import "./animations/strokeload.css";
+import "@strokeload/core/styles.css";
 
 const FACE_CLASSES = [
   "sl-cube-face--front",

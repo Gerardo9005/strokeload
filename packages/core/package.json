@@ -1,6 +1,6 @@
 {
   "name": "@strokeload/core",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Framework-agnostic logic core for Strokeload: SVG input resolution and sanitization, liquid geometry and the cube state machine, shared by every framework adapter.",
   "license": "MIT",
   "type": "module",
@@ -10,10 +10,12 @@
     ".": {
       "import": "./dist/index.js",
       "types": "./dist/index.d.ts"
-    }
+    },
+    "./styles.css": "./src/animations/strokeload.css"
   },
   "files": [
-    "dist"
+    "dist",
+    "src/animations"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",

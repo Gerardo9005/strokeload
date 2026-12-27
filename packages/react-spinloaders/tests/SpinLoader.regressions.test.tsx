@@ -53,7 +53,12 @@ afterEach(() => {
 // pasaban en falso contra los literales del test). Se busca el CSS
 // real del paquete desde el cwd donde corre vitest.
 const cssOf = (name: string) => {
+  // Desde la v0.3.0 las hojas viven en @strokeload/core (fuente única
+  // para los tres adaptadores); se resuelven primero ahí y solo como
+  // respaldo en el propio paquete.
   const candidates = [
+    path.resolve(process.cwd(), "../core/src/animations", name),
+    path.resolve(process.cwd(), "packages/core/src/animations", name),
     path.resolve(process.cwd(), "src/animations", name),
     path.resolve(
       process.cwd(),

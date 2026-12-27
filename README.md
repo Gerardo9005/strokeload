@@ -1,6 +1,6 @@
 # Strokeload
 
-An **open-source (MIT)**, local-first, modular library that turns **your own SVG** into an animated spin loader. It ships a **React/TypeScript** runtime (`@strokeload/react-spinloaders`), a **Python generator** (the `strokeload` CLI) that normalizes the SVG and produces a `manifest.json`, and a single framework-agnostic data contract (`@strokeload/core-schema`) shared by both. Since v0.2.0 the shared behavior — input resolution, sanitization, liquid geometry and the cube state machine — lives in **`@strokeload/core`**, a framework-agnostic logic core that the React runtime consumes and that the future Vue and Svelte adapters will be built on.
+An **open-source (MIT)**, local-first, modular library that turns **your own SVG** into an animated spin loader. It ships **React** (`@strokeload/react-spinloaders`), **Vue 3** (`@strokeload/vue`) and **Svelte 5** (`@strokeload/svelte`) runtimes, a **Python generator** (the `strokeload` CLI) that normalizes the SVG and produces a `manifest.json`, and a single framework-agnostic data contract (`@strokeload/core-schema`) shared by all of them. Since v0.2.0 the shared behavior — input resolution, sanitization, liquid geometry and the cube state machine — lives in **`@strokeload/core`**, a framework-agnostic logic core that every adapter consumes, and since v0.3.0 the CSS animation sheets live there too: the three adapters share logic *and* styles, so behavior is identical across frameworks by construction.
 
 This is not a collection of prefab spinners: the loader is **your** logo, **your** icon, with five animation variants and a determinate progress mode (0–100). No canvas; the animation is CSS/SVG.
 
@@ -41,6 +41,46 @@ The component imports its styles automatically when imported; if your bundler re
 import { SpinLoader } from "@strokeload/react-spinloaders";
 import "@strokeload/react-spinloaders/styles.css";
 ```
+
+### In a Vue 3 project (npm)
+
+```bash
+npm install @strokeload/vue
+```
+
+(Requires Vue 3.5+.) Same props and behavior as the React adapter; your own rendered SVG goes in the default slot instead of `children`:
+
+```vue
+<script setup lang="ts">
+import { SpinLoader } from "@strokeload/vue";
+import mySvg from "./logo.svg?raw";
+</script>
+
+<template>
+  <SpinLoader :svg-string="mySvg" variant="liquid-fill" :size="96" />
+</template>
+```
+
+Styles come along automatically, or explicitly via `import "@strokeload/vue/styles.css"`.
+
+### In a Svelte 5 project (npm)
+
+```bash
+npm install @strokeload/svelte
+```
+
+(Requires Svelte 5.) Same props and behavior as the React adapter; your own rendered SVG goes in as `children` instead:
+
+```svelte
+<script lang="ts">
+  import { SpinLoader } from "@strokeload/svelte";
+  import mySvg from "./logo.svg?raw";
+</script>
+
+<SpinLoader svgString={mySvg} variant="liquid-fill" size={96} />
+```
+
+Styles come along automatically, or explicitly via `import "@strokeload/svelte/styles.css"`.
 
 ### Python CLI (PyPI)
 
@@ -326,10 +366,11 @@ strokeload/
 └── packages/
     ├── core-schema/              # @strokeload/core-schema: TS types, manifest.schema.json, presets
     ├── core/                     # @strokeload/core: framework-agnostic logic (input, sanitize, liquid, cube)
-    ├── react-spinloaders/        # @strokeload/react-spinloaders: the <SpinLoader /> component
-    │   └── src/
-    │       ├── SpinLoader.tsx    # DOM orchestration only; the logic comes from @strokeload/core
-    │       └── animations/       # CSS per variant + strokeload.css that imports them
+    │   └── src/animations/       # The shared CSS animation sheets (single source for all adapters)
+    ├── react-spinloaders/        # @strokeload/react-spinloaders: the <SpinLoader /> component (React)
+    │   └── src/SpinLoader.tsx    # DOM orchestration only; logic and CSS come from @strokeload/core
+    ├── vue/                      # @strokeload/vue: the <SpinLoader /> component (Vue 3)
+    ├── svelte/                   # @strokeload/svelte: the SpinLoader component (Svelte 5)
     └── python-spinloaders/       # Python package "strokeload" (CLI and library)
         └── src/spinloaders_cli/  # cli, normalizer, metrics, sanitizer, exporters
 ```
@@ -372,8 +413,8 @@ The library's default palette: stroke `#00F2FE`, alternate stroke and liquid `#0
 - **`liquid-fill` needs a closable silhouette:** at least one path closed with `Z` or a closed shape (`circle`, `ellipse`, `rect`, `polygon`). If there is none, the component warns in the console and falls back to `stroke-draw`.
 - **`<text>` is not converted to strokes:** it is flagged in the manifest (`hasTextNodes` plus a warning); to animate text as strokes it must be outlined first.
 - **The `report` snippet assumes one instance per document:** its `clipPath` uses a fixed id, unlike the React component, which generates a unique id per instance.
-- **Out of scope for v0.1.0:** Vue/Svelte adapters, combined simultaneous animations, and automatic text-to-stroke conversion.
-- **Roadmap:** the Vue and Svelte adapters will be built on `@strokeload/core` (in preparation) — the framework-agnostic logic core extracted in v0.2.0, which `@strokeload/react-spinloaders` already consumes.
+- **Out of scope:** combined simultaneous animations and automatic text-to-stroke conversion.
+- **Adapters:** React, Vue 3 and Svelte 5 ship since v0.3.0, all built on `@strokeload/core` — the framework-agnostic logic core extracted in v0.2.0 — and on its shared CSS animation sheets.
 
 ## Publication status
 
@@ -381,7 +422,7 @@ The library's default palette: stroke `#00F2FE`, alternate stroke and liquid `#0
 
 ## Contributing
 
-1. Make your changes in the corresponding package (`core-schema`, `core`, `react-spinloaders`, `python-spinloaders`, `examples`, or `playground`).
+1. Make your changes in the corresponding package (`core-schema`, `core`, `react-spinloaders`, `vue`, `svelte`, `python-spinloaders`, `examples`, or `playground`).
 2. If you touch the manifest contract, update the JSON Schema, the TS types, and the tests of both suites together.
 3. Verify before proposing: `pnpm install && pnpm -r build`, the React package's Vitest suite, and `pytest` in `packages/python-spinloaders`. No change is accepted with claims the code does not back up.
 

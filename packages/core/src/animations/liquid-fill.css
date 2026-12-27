@@ -1,0 +1,70 @@
+/* liquid-fill (D7, Fase 3; rediseño según la referencia de Gerardo):
+   el líquido vive DENTRO del <svg>, recortado con un <clipPath>
+   construido desde la propia geometría del SVG (ver SpinLoader.tsx y
+   utils/liquidGeometry.ts). Sin silueta cerrada el componente cae a
+   stroke-draw (P3) y este CSS ni siquiera se usa.
+   Arquitectura de TRES capas dentro del <svg>, como la referencia:
+     1. <g class="sl-liquid-clip" clip-path="url(#…)">   <- estático
+          <g class="sl-liquid-group">cuerpo + ola</g>   <- vaivén Y
+        </g>
+     2. la geometría original ENCIMA, como contorno ESTÁTICO: fill
+        neutralizado y trazo fijo (el propio o el de la paleta); este
+        CSS no anima el trazo de la geometría original en ningún caso.
+   El clip y la animación van en nodos DISTINTOS a propósito (S3-bis):
+   con clip-path y transform CSS en el mismo nodo SVG, Blink/WebView
+   puede dejar de repintar el nodo animado (la demo en vivo mostraba
+   el nivel pero la superficie no se movía). */
+.sl-liquid-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* El <svg> directo de la etapa (cuando el contenido llega como
+   children, sin el envoltorio .sl-svg) también llena la caja traiga o
+   no width/height propios — misma normalización que .sl-svg svg en la
+   base (el caso envuelto lo cubre aquella regla). */
+.sl-liquid-stage > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Indeterminate: el nivel base lo fija el componente (~55%) y este
+   bucle lo hace subir y bajar DENTRO del recorte. transform-box:
+   fill-box hace que los % de translateY sean relativos al propio
+   grupo (cuerpo + ola), no a la página. Amplitud S3-bis: el vaivén
+   anterior (14% / -24%) no se percibía en la demo; el rango actual
+   mueve el nivel ~30 puntos del alto total, inconfundible. */
+.sl-liquid-group {
+  transform-box: fill-box;
+  animation: sl-liquid-bob var(--sl-speed) ease-in-out infinite;
+}
+
+/* Ola VIAJERA (referencia de Gerardo): el path ondulado que genera el
+   componente se desplaza en X de 0 a −periodo (--sl-wave-shift, un
+   periodo de la onda) en bucle lineal; como el patrón se repite cada
+   periodo, el oleaje es continuo y sin costura. Su fill lo fija el
+   componente inline (var(--sl-liquid-wave, var(--sl-liquid))): el
+   tinte aclarado distingue la superficie del cuerpo. */
+.sl-liquid-wave {
+  animation: sl-liquid-wave-x var(--sl-speed) linear infinite;
+}
+
+/* D6 (Fase 3): en mode="progress" el nivel es EXACTO y el vaivén Y se
+   apaga (el componente fija la altura con liquidLevel(progress)). La
+   ola puede seguir viajando en X: el viaje no altera el nivel medio. */
+.sl-mode-progress .sl-liquid-group {
+  animation: none;
+}
+
+@keyframes sl-liquid-bob {
+  0%, 100% { transform: translateY(18%); }
+  50% { transform: translateY(-30%); }
+}
+
+@keyframes sl-liquid-wave-x {
+  from { transform: translateX(0); }
+  to { transform: translateX(var(--sl-wave-shift, 0px)); }
+}

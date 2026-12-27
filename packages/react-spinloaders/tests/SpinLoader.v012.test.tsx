@@ -61,7 +61,19 @@ function readPkgFile(rel: string): string {
   return readFileSync(found, "utf8");
 }
 
-const cssOf = (name: string) => readPkgFile(`src/animations/${name}`);
+// Desde la v0.3.0 las hojas viven en @strokeload/core (fuente única);
+// el cssOf las lee de ahí (el strokeload.css del paquete React es solo
+// un shim que re-exporta la hoja del núcleo).
+const cssOf = (name: string) => {
+  const candidates = [
+    path.resolve(process.cwd(), "../core/src/animations", name),
+    path.resolve(process.cwd(), "packages/core/src/animations", name),
+    path.resolve(process.cwd(), "src/animations", name),
+  ];
+  const found = candidates.find((p) => existsSync(p));
+  if (!found) throw new Error(`CSS no encontrado: ${name}`);
+  return readFileSync(found, "utf8");
+};
 
 function ruleBlock(css: string, selector: string): string {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

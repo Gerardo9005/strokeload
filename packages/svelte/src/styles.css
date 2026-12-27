@@ -1,0 +1,5 @@
+/* Las hojas de animación de Strokeload viven en @strokeload/core
+   (fuente única para todos los adaptadores). Este archivo solo
+   re-exporta esa hoja para el subpath público
+   "@strokeload/svelte/styles.css". */
+@import "@strokeload/core/styles.css";

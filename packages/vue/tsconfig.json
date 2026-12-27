@@ -1,0 +1,1 @@
+{"compilerOptions":{"declaration":true,"emitDeclarationOnly":true,"forceConsistentCasingInFileNames":true,"module":"ESNext","moduleResolution":"Bundler","outDir":"dist","rootDir":"src","skipLibCheck":true,"strict":true,"target":"ES2020"},"include":["src"]}

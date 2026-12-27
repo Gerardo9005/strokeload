@@ -1,9 +1,10 @@
 /**
  * @strokeload/core — núcleo lógico agnóstico de framework de Strokeload.
  *
- * Contiene lo que todos los adaptadores (React hoy; Vue y Svelte en
- * preparación) comparten: resolución de la entrada SVG, sanitización,
- * geometría del líquido y la máquina de estados del cubo. El contrato
+ * Contiene lo que todos los adaptadores (React, Vue y Svelte)
+ * comparten: resolución de la entrada SVG, sanitización, geometría
+ * del líquido y la máquina de estados del cubo — y, desde la v0.3.0,
+ * también las hojas CSS de animación (./styles.css). El contrato
  * de datos vive en @strokeload/core-schema; aquí vive el comportamiento.
  * Nada de este paquete asume un framework ni un DOM global: lo que
  * necesita DOM entra por adaptador inyectado o por interfaces
