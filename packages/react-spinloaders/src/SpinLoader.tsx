@@ -1,20 +1,23 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { CubeDirection } from "@strokeload/core-schema";
 import type { SpinLoaderProps } from "./types";
-import { faceToMarkup, resolveSvgContent } from "./utils/normalizeInput";
-import { sanitizeSvgMarkup } from "./utils/sanitizeSvg";
 import {
+  DEFAULT_CUBE_SEQUENCE,
   accumulatedTransform,
   boundsCoverViewBox,
   elementBoundsInViewBoxSpace,
+  faceToMarkup,
+  hasEffectiveStroke,
   isClosedGeometryElement,
   isClosedPathData,
   liquidLevel,
+  nextCubeStep,
   parseViewBox,
   pathDataBounds,
+  resolveSvgContent,
+  sanitizeSvgMarkup,
   wavePathData,
-} from "./utils/liquidGeometry";
-import { DEFAULT_CUBE_SEQUENCE, nextCubeStep } from "./cube/sequence";
+} from "@strokeload/core";
 import "./animations/strokeload.css";
 
 const FACE_CLASSES = [
@@ -42,32 +45,6 @@ const STROKE_VARIANTS: ReadonlySet<string> = new Set([
   "stroke-reveal",
   "stroke-color",
 ]);
-
-/**
- * ¿El trazo EFECTIVO del elemento es distinto de «ninguno»?
- *
- * Se comprueban las tres fuentes que enumera la decisión de producto:
- * el atributo `stroke` propio, el `stroke` del estilo inline y el
- * heredado de un ancestro (<g>, <svg>). Un `stroke="none"` explícito
- * cuenta como «sin trazo»: el trazo efectivo ES ninguno. No se mira el
- * estilo computado a propósito: en stroke-color los @keyframes ya
- * pintan un stroke animado y la decisión debe ser determinista —
- * atributo, inline o herencia; un stroke fijado solo desde un bloque
- * <style> interno del SVG no se detecta (caso límite asumido).
- */
-function hasEffectiveStroke(el: SVGGeometryElement): boolean {
-  const own = (v: string | null | undefined): boolean =>
-    v != null && v.trim() !== "" && v.trim().toLowerCase() !== "none";
-  if (own(el.style?.getPropertyValue("stroke"))) return true;
-  if (own(el.getAttribute("stroke"))) return true;
-  let node: Element | null = el.parentElement;
-  while (node) {
-    if (own(node.getAttribute?.("stroke"))) return true;
-    if (node.tagName.toLowerCase() === "svg") break;
-    node = node.parentElement;
-  }
-  return false;
-}
 
 const INITIAL_CUBE_STATE: CubeState = {
   stepIdx: 0,
@@ -329,8 +306,8 @@ export const SpinLoader: React.FC<SpinLoaderProps> = ({
   // exportación trae la placa y encima las figuras). Queda FUERA del
   // clip, su fill NO se neutraliza y no recibe contorno. Si es la ÚNICA
   // geometría cerrada, sigue siendo la silueta (sin cambio).
-  // Criterio de silueta utilizable y fallback: ver utils/liquidGeometry.ts
-  // (P3: sin silueta cerrada -> aviso por consola y caída a stroke-draw).
+  // Criterio de silueta utilizable y fallback: ver liquidGeometry en
+  // @strokeload/core (P3: sin silueta cerrada -> aviso y caída a stroke-draw).
   useEffect(() => {
     if (variant !== "liquid-fill" || liquidFallback) return;
     const root = rootRef.current;
