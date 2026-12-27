@@ -1,0 +1,36 @@
+@import "./stroke-reveal.css";
+@import "./stroke-draw.css";
+@import "./stroke-color.css";
+@import "./liquid-fill.css";
+@import "./cube-faces.css";
+
+/* Base compartida de strokeload */
+.sl-root {
+  --sl-size: 64px;
+  --sl-speed: 1800ms;
+  --sl-stroke: #00f2fe;
+  --sl-stroke-alt: #00a599;
+  --sl-fill: transparent;
+  --sl-liquid: #00a599;
+  --sl-bg: transparent;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--sl-size);
+  height: var(--sl-size);
+  background: var(--sl-bg);
+}
+
+.sl-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.sl-reduced *,
+.sl-reduced *::before,
+.sl-reduced *::after {
+  animation: none !important;
+  transition: none !important;
+}

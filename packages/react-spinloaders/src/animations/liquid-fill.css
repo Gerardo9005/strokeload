@@ -1,0 +1,49 @@
+/* liquid-fill (D7, Fase 3): el líquido vive DENTRO del <svg>, recortado
+   con un <clipPath> construido desde la propia geometría del SVG
+   (ver SpinLoader.tsx y utils/liquidGeometry.ts). Ya no hay ningún
+   cuadrado HTML con una ola: sin silueta cerrada el componente cae a
+   stroke-draw (P3) y este CSS ni siquiera se usa.
+   El grupo .sl-liquid-group y sus hijos los crea el componente tras
+   montar; la geometría original del SVG se pinta encima del grupo,
+   así que el contorno se sigue reconociendo sobre el líquido. */
+.sl-liquid-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* Indeterminate: el nivel base lo fija el componente (~55%) y este
+   bucle lo hace subir y bajar DENTRO del recorte. transform-box:
+   fill-box hace que los % de translateY sean relativos al propio
+   grupo (cuerpo + ola), no a la página. */
+.sl-liquid-group {
+  transform-box: fill-box;
+  animation: sl-liquid-bob var(--sl-speed) ease-in-out infinite;
+}
+
+/* La ola es una elipse sobre la superficie que rota despacio: da la
+   sensación de superficie líquida en movimiento. */
+.sl-liquid-wave-el {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sl-liquid-spin calc(var(--sl-speed) * 2) linear infinite;
+}
+
+/* D6 (Fase 3): en mode="progress" el nivel es exacto y NO hay bucle;
+   el componente fija la altura con liquidLevel(progress). */
+.sl-mode-progress .sl-liquid-group,
+.sl-mode-progress .sl-liquid-wave-el {
+  animation: none;
+}
+
+@keyframes sl-liquid-bob {
+  0%, 100% { transform: translateY(14%); }
+  50% { transform: translateY(-24%); }
+}
+
+@keyframes sl-liquid-spin {
+  from { transform: rotate(0deg) scaleY(1); }
+  50% { transform: rotate(180deg) scaleY(0.6); }
+  to { transform: rotate(360deg) scaleY(1); }
+}

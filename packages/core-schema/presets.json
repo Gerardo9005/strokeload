@@ -1,0 +1,24 @@
+{
+  "default-draw": {
+    "variant": "stroke-draw",
+    "mode": "indeterminate",
+    "speedMs": 1800,
+    "colors": { "stroke": "#00F2FE", "fill": "none" }
+  },
+  "liquid-brand": {
+    "variant": "liquid-fill",
+    "mode": "indeterminate",
+    "speedMs": 2200,
+    "colors": { "liquid": "#00A599", "background": "#10222E" }
+  },
+  "cube-patrol": {
+    "variant": "cube-faces",
+    "mode": "indeterminate",
+    "speedMs": 1100,
+    "cube": {
+      "mode": "sequence",
+      "sequence": ["initial", "right", "up", "right", "down", "right"],
+      "avoidImmediateReverse": true
+    }
+  }
+}

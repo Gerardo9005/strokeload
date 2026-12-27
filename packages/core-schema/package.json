@@ -1,0 +1,17 @@
+{
+  "name": "@strokeload/core-schema",
+  "version": "0.1.0",
+  "description": "Contrato único de datos de strokeload: tipos TS, JSON Schema del manifest y presets.",
+  "license": "MIT",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" },
+    "./manifest.schema.json": "./manifest.schema.json",
+    "./presets.json": "./presets.json"
+  },
+  "files": ["dist", "manifest.schema.json", "presets.json"],
+  "scripts": { "build": "tsc -p tsconfig.json" },
+  "devDependencies": { "typescript": "^5.6.0" }
+}

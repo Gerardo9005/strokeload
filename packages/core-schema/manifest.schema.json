@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://strokeload.local/schemas/manifest.v1.json",
+  "title": "StrokeLoadManifest",
+  "type": "object",
+  "required": [
+    "version",
+    "viewBox",
+    "aspectRatio",
+    "hasTextNodes",
+    "warnings",
+    "paths"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "string", "const": "1.0.0" },
+    "viewBox": {
+      "type": "string",
+      "pattern": "^-?\\d+(\\.\\d+)?(\\s+-?\\d+(\\.\\d+)?){3}$"
+    },
+    "aspectRatio": { "type": "number", "exclusiveMinimum": 0 },
+    "hasTextNodes": { "type": "boolean" },
+    "warnings": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "svgMarkup": { "type": "string", "minLength": 1 },
+    "paths": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "d", "length", "hasStroke", "hasFill"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "d": { "type": "string", "minLength": 1 },
+          "length": { "type": "number", "minimum": 0 },
+          "hasStroke": { "type": "boolean" },
+          "hasFill": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}

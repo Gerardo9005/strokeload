@@ -1,0 +1,11 @@
+{
+  "name": "strokeload",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Monorepo de strokeload: convierte el SVG del usuario en spinloaders (React runtime + Python generador).",
+  "license": "MIT",
+  "scripts": {
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r exec tsc --noEmit -p tsconfig.json"
+  }
+}

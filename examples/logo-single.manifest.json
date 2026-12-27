@@ -1,0 +1,17 @@
+{
+  "version": "1.0.0",
+  "viewBox": "0 0 100 100",
+  "aspectRatio": 1.0,
+  "hasTextNodes": false,
+  "warnings": [],
+  "paths": [
+    {
+      "id": "path-1",
+      "d": "M10 50 L90 50",
+      "length": 80.0,
+      "hasStroke": true,
+      "hasFill": false
+    }
+  ],
+  "svgMarkup": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\">\n  <path d=\"M10 50 L90 50\" stroke=\"#00F2FE\" stroke-width=\"6\" fill=\"none\" stroke-linecap=\"round\" />\n</svg>"
+}
