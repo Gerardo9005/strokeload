@@ -46,10 +46,21 @@ def test_liquid_fill_usa_clippath_con_la_geometria_del_manifest():
     assert 'clipPathUnits="userSpaceOnUse"' in out
     # La geometría del clip es el propio d del manifest.
     assert f'<path d="{TRIANGLE_D}"/>' in out
-    # El grupo del líquido referencia ese clip y vive dentro del <svg>.
+    # El líquido vive dentro del <svg>. S3-bis (paridad con el
+    # componente React): el clip-path va en el <g> EXTERIOR estático
+    # (.sl-report-liquid-clip) y el grupo ANIMADO
+    # (.sl-report-liquid-group) va dentro SIN clip-path — clip y
+    # transform CSS en el mismo nodo SVG es la combinación bajo
+    # sospecha de que Blink/WebView no repinte el nodo animado.
     assert f'clip-path="url(#{REPORT_CLIP_ID})"' in out
-    assert 'class="sl-report-liquid-group"' in out
+    assert f'class="sl-report-liquid-clip" clip-path="url(#{REPORT_CLIP_ID})"' in out
+    assert '<g class="sl-report-liquid-group">' in out
     assert 'class="sl-report-liquid-body"' in out
+    # Orden: envoltorio con clip -> grupo animado -> cuerpo.
+    clip_wrap_pos = out.index('class="sl-report-liquid-clip"')
+    group_pos = out.index('class="sl-report-liquid-group"')
+    body_pos = out.index('class="sl-report-liquid-body"')
+    assert clip_wrap_pos < group_pos < body_pos
     svg_open = out.index("<svg")
     clip_pos = out.index("<clipPath")
     contour_pos = out.index(f'<path d="{TRIANGLE_D}" fill=')

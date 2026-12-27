@@ -3,9 +3,16 @@
    (ver SpinLoader.tsx y utils/liquidGeometry.ts). Ya no hay ningún
    cuadrado HTML con una ola: sin silueta cerrada el componente cae a
    stroke-draw (P3) y este CSS ni siquiera se usa.
-   El grupo .sl-liquid-group y sus hijos los crea el componente tras
-   montar; la geometría original del SVG se pinta encima del grupo,
-   así que el contorno se sigue reconociendo sobre el líquido. */
+   Estructura que crea el componente tras montar (S3-bis):
+     <g class="sl-liquid-clip" clip-path="url(#…)">   <- estático
+       <g class="sl-liquid-group">cuerpo + ola</g>    <- animado
+     </g>
+   El clip y la animación van en nodos DISTINTOS a propósito: con
+   clip-path y transform CSS en el mismo nodo SVG, Blink/WebView puede
+   dejar de repintar el nodo animado (la demo en vivo mostraba el nivel
+   pero la superficie no se movía). La geometría original del SVG se
+   pinta encima del envoltorio, así que el contorno se sigue
+   reconociendo sobre el líquido. */
 .sl-liquid-stage {
   position: relative;
   width: 100%;
@@ -16,14 +23,18 @@
 /* Indeterminate: el nivel base lo fija el componente (~55%) y este
    bucle lo hace subir y bajar DENTRO del recorte. transform-box:
    fill-box hace que los % de translateY sean relativos al propio
-   grupo (cuerpo + ola), no a la página. */
+   grupo (cuerpo + ola), no a la página. Amplitud S3-bis: el vaivén
+   anterior (14% / -24%) no se percibía en la demo; el rango actual
+   mueve el nivel ~30 puntos del alto total, inconfundible. */
 .sl-liquid-group {
   transform-box: fill-box;
   animation: sl-liquid-bob var(--sl-speed) ease-in-out infinite;
 }
 
 /* La ola es una elipse sobre la superficie que rota despacio: da la
-   sensación de superficie líquida en movimiento. */
+   sensación de superficie líquida en movimiento. Su fill lo fija el
+   componente inline (var(--sl-liquid-wave, var(--sl-liquid))): el
+   tinte aclarado distingue la superficie del cuerpo. */
 .sl-liquid-wave-el {
   transform-box: fill-box;
   transform-origin: center;
@@ -38,8 +49,8 @@
 }
 
 @keyframes sl-liquid-bob {
-  0%, 100% { transform: translateY(14%); }
-  50% { transform: translateY(-24%); }
+  0%, 100% { transform: translateY(18%); }
+  50% { transform: translateY(-30%); }
 }
 
 @keyframes sl-liquid-spin {

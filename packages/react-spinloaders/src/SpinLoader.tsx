@@ -235,9 +235,17 @@ export const SpinLoader: React.FC<SpinLoaderProps> = ({
   // D7 (Fase 3): líquido recortado con la SILUETA del propio SVG.
   // Tras montar, dentro del <svg> renderizado se inserta:
   //   <defs><clipPath id=único clipPathUnits="userSpaceOnUse">geometría</clipPath></defs>
-  //   <g clip-path="url(#único)" class="sl-liquid-group">cuerpo + ola</g>
+  //   <g clip-path="url(#único)" class="sl-liquid-clip">
+  //     <g class="sl-liquid-group">cuerpo + ola</g>
+  //   </g>
   // ANTES de la geometría original, que queda pintada encima (el contorno
-  // se sigue reconociendo sobre el líquido). La geometría del clip sale
+  // se sigue reconociendo sobre el líquido).
+  // S3-bis: el clip vive en un <g> EXTERIOR estático y la animación de
+  // vaivén en el <g> INTERIOR. Clip-path y transform CSS en el MISMO
+  // nodo SVG es la combinación bajo sospecha de que Blink/WebView deje
+  // de repintar el nodo animado (en la demo en vivo el nivel se veía,
+  // pero la superficie no se movía); separados, el recorte es estático
+  // y el movimiento ocurre en un nodo sin clip. La geometría del clip sale
   // del manifest (paths ya convertidos en la Fase 1) o, sin manifest, de
   // clonar los elementos geométricos del markup sanitizado ya renderizado.
   // Criterio de silueta utilizable y fallback: ver utils/liquidGeometry.ts
@@ -315,10 +323,17 @@ export const SpinLoader: React.FC<SpinLoaderProps> = ({
       ? liquidLevel(vb, clampedProgress)
       : { surfaceY: vb.minY + vb.height * 0.45, bodyHeight: vb.height * 0.55 };
 
+    // Envoltorio estático CON el clip; el grupo animado va dentro SIN
+    // clip-path (S3-bis, ver la nota de la cabecera del efecto).
+    const clipWrap = document.createElementNS(SVGNS, "g");
+    clipWrap.setAttribute("data-sl-liquid", "clip");
+    clipWrap.setAttribute("class", "sl-liquid-clip");
+    clipWrap.setAttribute("clip-path", `url(#${clipId})`);
+
     const group = document.createElementNS(SVGNS, "g");
     group.setAttribute("data-sl-liquid", "group");
     group.setAttribute("class", "sl-liquid-group");
-    group.setAttribute("clip-path", `url(#${clipId})`);
+    clipWrap.appendChild(group);
 
     const body = document.createElementNS(SVGNS, "rect");
     body.setAttribute("class", "sl-liquid-body");
@@ -334,12 +349,18 @@ export const SpinLoader: React.FC<SpinLoaderProps> = ({
     wave.setAttribute("cx", String(vb.minX + vb.width / 2));
     wave.setAttribute("cy", String(surfaceY));
     wave.setAttribute("rx", String(vb.width * 0.65));
-    wave.setAttribute("ry", String(Math.max(1, vb.height * 0.05)));
-    wave.setAttribute("style", "fill: var(--sl-liquid)");
+    // S3-bis: ola con más presencia (ry 5% -> 9% del alto) y tinte más
+    // claro que el cuerpo (--sl-liquid-wave, con respaldo a --sl-liquid)
+    // para que la superficie en movimiento se distinga del nivel.
+    wave.setAttribute("ry", String(Math.max(1, vb.height * 0.09)));
+    wave.setAttribute(
+      "style",
+      "fill: var(--sl-liquid-wave, var(--sl-liquid))"
+    );
     group.appendChild(wave);
 
     // Después de <defs> y antes de la geometría original: contorno encima.
-    svg.insertBefore(group, defs.nextSibling);
+    svg.insertBefore(clipWrap, defs.nextSibling);
 
     // El contorno se pinta ENCIMA del líquido, y eso incluye su relleno:
     // una silueta con fill opaco (p. ej. el fixture silueta-cerrada.svg,

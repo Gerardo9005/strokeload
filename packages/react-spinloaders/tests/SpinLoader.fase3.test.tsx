@@ -164,7 +164,7 @@ describe("D6: progreso visual en trazos", () => {
 });
 
 describe("D7: líquido con silueta", () => {
-  it("crea un clipPath con la geometría y el grupo lo referencia", () => {
+  it("crea un clipPath con la geometría y el envoltorio lo referencia (S3-bis)", () => {
     const { container } = render(
       <SpinLoader variant="liquid-fill" svgString={CLOSED_SVG} />
     );
@@ -177,10 +177,18 @@ describe("D7: líquido con silueta", () => {
     const clipPathEl = clip!.querySelector("path");
     expect(clipPathEl).not.toBeNull();
     expect(clipPathEl!.getAttribute("d")).toBe(TRIANGLE_D);
-    // El grupo del líquido referencia ese id.
+    // S3-bis: el clip-path vive en el <g> EXTERIOR estático
+    // (.sl-liquid-clip) y el grupo ANIMADO (.sl-liquid-group) va dentro
+    // SIN clip-path: clip y transform CSS en el mismo nodo SVG es la
+    // combinación bajo sospecha de que Blink/WebView no repinte el
+    // nodo animado (la demo mostraba el nivel pero no el vaivén).
+    const wrap = container.querySelector(".sl-liquid-clip")!;
+    expect(wrap).not.toBeNull();
+    expect(wrap.getAttribute("clip-path")).toBe(`url(#${clipId})`);
     const group = container.querySelector(".sl-liquid-group")!;
     expect(group).not.toBeNull();
-    expect(group.getAttribute("clip-path")).toBe(`url(#${clipId})`);
+    expect(wrap.contains(group)).toBe(true);
+    expect(group.getAttribute("clip-path")).toBeNull();
     expect(group.querySelector(".sl-liquid-body")).not.toBeNull();
     // El contorno original sigue presente FUERA del clip (visible encima).
     const allPaths = Array.from(container.querySelectorAll("path"));
@@ -237,14 +245,20 @@ describe("D7: líquido con silueta", () => {
     expect(ids[0]).not.toBe(ids[1]);
     const groups = Array.from(container.querySelectorAll(".sl-liquid-group"));
     expect(groups.length).toBe(2);
-    // Cada grupo referencia el clip de SU propio svg.
-    groups.forEach((g, i) => {
-      const svg = g.closest("svg")!;
+    // Cada ENVOLTORIO (S3-bis: el portador del clip-path) referencia el
+    // clip de SU propio svg, y el grupo animado cuelga de él sin clip.
+    const wraps = Array.from(container.querySelectorAll(".sl-liquid-clip"));
+    expect(wraps.length).toBe(2);
+    wraps.forEach((w, i) => {
+      const svg = w.closest("svg")!;
       const ownClip = svg.querySelector("clipPath")!;
-      expect(g.getAttribute("clip-path")).toBe(
+      expect(w.getAttribute("clip-path")).toBe(
         `url(#${ownClip.getAttribute("id")})`
       );
       expect(ids).toContain(ownClip.getAttribute("id"));
+      const inner = w.querySelector(".sl-liquid-group")!;
+      expect(inner).not.toBeNull();
+      expect(inner.getAttribute("clip-path")).toBeNull();
       expect(i).toBeLessThan(2);
     });
   });
@@ -262,6 +276,7 @@ describe("P3: fallback sin silueta cerrada", () => {
     expect(root.getAttribute("data-liquid-fallback")).toBe("true");
     // No se construyó ningún líquido.
     expect(container.querySelector("clipPath")).toBeNull();
+    expect(container.querySelector(".sl-liquid-clip")).toBeNull();
     expect(container.querySelector(".sl-liquid-group")).toBeNull();
     // El aviso es claro y menciona la silueta.
     const messages = warn.mock.calls.map((c) => String(c[0])).join(" ");

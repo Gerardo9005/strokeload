@@ -12,6 +12,13 @@
   --sl-stroke-alt: #00a599;
   --sl-fill: transparent;
   --sl-liquid: #00a599;
+  /* Ola del liquid-fill: el mismo líquido aclarado, para que la
+     superficie se distinga del cuerpo. Se resuelve contra el
+     --sl-liquid efectivo de la instancia (incluido el que fije
+     styleVars por props); el usuario puede fijar --sl-liquid-wave
+     directamente. Si color-mix no está soportado, la variable queda
+     inválida y el fill de la ola cae a var(--sl-liquid). */
+  --sl-liquid-wave: color-mix(in srgb, var(--sl-liquid) 55%, #ffffff);
   --sl-bg: transparent;
   position: relative;
   display: inline-flex;

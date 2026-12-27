@@ -42,16 +42,21 @@ def _liquid_injection(manifest: dict) -> str:
         if p.get("d")
     )
     surface_wave_cy = min_y + h * 0.04
+    # S3-bis (paridad con el componente React): el clip-path va en un
+    # <g> EXTERIOR estático y la animación en el <g> INTERIOR. Clip y
+    # transform CSS en el mismo nodo SVG es la combinación bajo sospecha
+    # de que Blink/WebView deje de repintar el nodo animado.
     return (
         f'<defs><clipPath id="{REPORT_CLIP_ID}" clipPathUnits="userSpaceOnUse">'
         f"{clip_paths}</clipPath></defs>"
-        f'<g class="sl-report-liquid-group" clip-path="url(#{REPORT_CLIP_ID})">'
+        f'<g class="sl-report-liquid-clip" clip-path="url(#{REPORT_CLIP_ID})">'
+        f'<g class="sl-report-liquid-group">'
         f'<rect class="sl-report-liquid-body" x="{_fmt(min_x)}" y="{_fmt(min_y)}" '
         f'width="{_fmt(w)}" height="{_fmt(h)}"/>'
         f'<ellipse class="sl-report-liquid-wave" cx="{_fmt(min_x + w / 2)}" '
         f'cy="{_fmt(surface_wave_cy)}" rx="{_fmt(w * 0.65)}" '
-        f'ry="{_fmt(max(1.0, h * 0.05))}"/>'
-        f"</g>"
+        f'ry="{_fmt(max(1.0, h * 0.09))}"/>'
+        f"</g></g>"
     )
 
 

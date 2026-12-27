@@ -14,6 +14,14 @@ import { SpinLoader } from "../src/SpinLoader";
  * jsdom SÍ puede comprobar (DOM, estilos inline y el contrato del CSS
  * servido); la confirmación visual final en un navegador real queda
  * como verificación manual pendiente y así se declara.
+ *
+ * Segunda ronda (S3-bis / S4-bis): con la primera corrección puesta en
+ * la demo, los ojos volvieron a mandar — el líquido se VEÍA pero su
+ * superficie no se movía, y el cubo renderizaba una cara plana sin
+ * volumen ni rotación perceptible. Estos bloques fijan la nueva
+ * estructura (clip fuera del nodo animado; caras con superficie) en lo
+ * comprobable por jsdom/CSS; la verificación VISUAL en la demo sigue
+ * pendiente de revisión humana y NO se declara hecha aquí.
  */
 
 // Mismos stubs de entorno que las suites anteriores.
@@ -162,6 +170,73 @@ describe("S3: liquid-fill con silueta de relleno opaco", () => {
   });
 });
 
+describe("S3-bis: el clip ya no vive en el nodo animado y el vaivén se percibe", () => {
+  it("el clip-path va en el <g> exterior (.sl-liquid-clip) y el grupo animado cuelga de él sin clip", () => {
+    const { container } = render(
+      <SpinLoader variant="liquid-fill" svgString={OPAQUE_SILHOUETTE_SVG} />
+    );
+    const clip = container.querySelector("clipPath")!;
+    const clipId = clip.getAttribute("id");
+    const wrap = container.querySelector(".sl-liquid-clip")!;
+    expect(wrap).not.toBeNull();
+    expect(wrap.tagName.toLowerCase()).toBe("g");
+    expect(wrap.getAttribute("clip-path")).toBe(`url(#${clipId})`);
+    // El grupo animado es hijo DIRECTO del envoltorio y no lleva clip:
+    // esa es la separación que persigue la corrección.
+    const group = container.querySelector(".sl-liquid-group")!;
+    expect(group.parentElement).toBe(wrap);
+    expect(group.getAttribute("clip-path")).toBeNull();
+    // Idempotencia: exactamente un envoltorio y un grupo por instancia.
+    expect(container.querySelectorAll(".sl-liquid-clip").length).toBe(1);
+    expect(container.querySelectorAll(".sl-liquid-group").length).toBe(1);
+    // Cuerpo y ola siguen dentro del grupo animado.
+    expect(group.querySelector(".sl-liquid-body")).not.toBeNull();
+    expect(group.querySelector(".sl-liquid-wave-el")).not.toBeNull();
+  });
+
+  it("la ola tiene más presencia: ry = 9% del alto y fill con --sl-liquid-wave", () => {
+    const { container } = render(
+      <SpinLoader variant="liquid-fill" svgString={OPAQUE_SILHOUETTE_SVG} />
+    );
+    const wave = container.querySelector(".sl-liquid-wave-el")!;
+    // viewBox 0 0 100 100 -> ry = 9 (antes 5: su giro apenas movía la
+    // superficie, ~6px de jitter en el muestreo de la demo).
+    expect(wave.getAttribute("ry")).toBe("9");
+    expect(
+      (wave as SVGGeometryElement).style.getPropertyValue("fill")
+    ).toContain("--sl-liquid-wave");
+  });
+
+  it("el vaivén CSS amplía su amplitud (18% / -30%) y la variable de la ola tiene default", () => {
+    const css = cssOf("liquid-fill.css");
+    expect(css).toContain("translateY(18%)");
+    expect(css).toContain("translateY(-30%)");
+    // El default aclarado de --sl-liquid-wave vive en la base común y
+    // se deriva de --sl-liquid con color-mix.
+    const base = cssOf("strokeload.css");
+    expect(base).toContain("--sl-liquid-wave:");
+    expect(base).toContain("color-mix");
+  });
+
+  it("en progress la estructura es la misma y el nivel sigue exacto (ancla 65%)", () => {
+    const { container } = render(
+      <SpinLoader
+        variant="liquid-fill"
+        svgString={OPAQUE_SILHOUETTE_SVG}
+        mode="progress"
+        progress={65}
+      />
+    );
+    const wrap = container.querySelector(".sl-liquid-clip")!;
+    const group = container.querySelector(".sl-liquid-group")!;
+    expect(group.parentElement).toBe(wrap);
+    expect(group.getAttribute("clip-path")).toBeNull();
+    const body = container.querySelector(".sl-liquid-body")!;
+    expect(body.getAttribute("y")).toBe("35");
+    expect(body.getAttribute("height")).toBe("65");
+  });
+});
+
 describe("S4: cube-faces con un solo svgString (patrón del playground)", () => {
   it("las 6 caras se inyectan, cada una con su <svg> y el trazo dentro", () => {
     const { container } = render(
@@ -205,5 +280,31 @@ describe("S4: cube-faces con un solo svgString (patrón del playground)", () => 
     const faceSvg = ruleBlock(css, ".sl-cube-face svg");
     expect(faceSvg).toContain("width: 100%");
     expect(faceSvg).toContain("height: 100%");
+  });
+
+  it("S4-bis: cada cara tiene superficie (fondo por posición y contorno) derivada de --sl-stroke", () => {
+    const css = cssOf("cube-faces.css");
+    // Contorno común de 1px a baja opacidad sobre la clase base.
+    const face = ruleBlock(css, ".sl-cube-face");
+    expect(face).toContain("border:");
+    expect(face).toContain("color-mix");
+    expect(face).toContain("var(--sl-stroke");
+    // Fondo con tinte DISTINTO por posición: ese sombreado fijo es la
+    // señal visual de la orientación (antes las 6 caras eran la misma
+    // imagen transparente y el cubo se leía como un logo plano).
+    const tints = new Set<string>();
+    for (const pos of ["front", "right", "back", "left", "top", "bottom"]) {
+      const block = ruleBlock(css, `.sl-cube-face--${pos}`);
+      expect(block).toContain("background:");
+      expect(block).toContain("color-mix");
+      expect(block).toContain("var(--sl-stroke");
+      // El transform de posición de cada cara se conserva intacto.
+      expect(block).toContain("translateZ");
+      const m = /background:[^;]*?(\d+(?:\.\d+)?)%\s*,\s*transparent/.exec(block);
+      expect(m).not.toBeNull();
+      tints.add(m![1]);
+    }
+    // No todas las caras comparten el mismo tinte.
+    expect(tints.size).toBeGreaterThan(1);
   });
 });

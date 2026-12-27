@@ -28,6 +28,16 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  /* S4-bis: sin superficie propia, las 6 caras eran la misma imagen
+     plana flotando — en reposo el cubo se leía como el logo 2D y la
+     rotación no tenía señal visual. Cada cara lleva ahora un fondo
+     tenue derivado de --sl-stroke (con respaldo si la variable no
+     está) y un contorno de 1px a baja opacidad: el volumen se lee y
+     el giro se percibe, sin tapar el arte (el SVG va encima, al 100%).
+     El % de tinte varía por cara (abajo): ese sombreado fijo por
+     posición es lo que hace legible la orientación del cubo. */
+  border: 1px solid color-mix(in srgb, var(--sl-stroke, #00f2fe) 38%, transparent);
+  background: color-mix(in srgb, var(--sl-stroke, #00f2fe) 8%, transparent);
 }
 
 /* El SVG de cada cara llega sin width/height propios (solo viewBox):
@@ -41,9 +51,9 @@
   height: 100%;
 }
 
-.sl-cube-face--front  { transform: translateZ(calc(var(--sl-size) / 2)); }
-.sl-cube-face--back   { transform: rotateY(180deg) translateZ(calc(var(--sl-size) / 2)); }
-.sl-cube-face--right  { transform: rotateY(90deg) translateZ(calc(var(--sl-size) / 2)); }
-.sl-cube-face--left   { transform: rotateY(-90deg) translateZ(calc(var(--sl-size) / 2)); }
-.sl-cube-face--top    { transform: rotateX(90deg) translateZ(calc(var(--sl-size) / 2)); }
-.sl-cube-face--bottom { transform: rotateX(-90deg) translateZ(calc(var(--sl-size) / 2)); }
+.sl-cube-face--front  { transform: translateZ(calc(var(--sl-size) / 2)); background: color-mix(in srgb, var(--sl-stroke, #00f2fe) 14%, transparent); }
+.sl-cube-face--back   { transform: rotateY(180deg) translateZ(calc(var(--sl-size) / 2)); background: color-mix(in srgb, var(--sl-stroke, #00f2fe) 5%, transparent); }
+.sl-cube-face--right  { transform: rotateY(90deg) translateZ(calc(var(--sl-size) / 2)); background: color-mix(in srgb, var(--sl-stroke, #00f2fe) 8%, transparent); }
+.sl-cube-face--left   { transform: rotateY(-90deg) translateZ(calc(var(--sl-size) / 2)); background: color-mix(in srgb, var(--sl-stroke, #00f2fe) 8%, transparent); }
+.sl-cube-face--top    { transform: rotateX(90deg) translateZ(calc(var(--sl-size) / 2)); background: color-mix(in srgb, var(--sl-stroke, #00f2fe) 18%, transparent); }
+.sl-cube-face--bottom { transform: rotateX(-90deg) translateZ(calc(var(--sl-size) / 2)); background: color-mix(in srgb, var(--sl-stroke, #00f2fe) 3%, transparent); }
