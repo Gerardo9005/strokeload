@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { SpinLoader } from "@strokeload/react-spinloaders";
 import type { SpinMode, StrokeVariant } from "@strokeload/core-schema";
 import { DebugPage } from "./DebugPage";
+import FrameworksSection from "./FrameworksSection";
 import logoSingleSvg from "./assets/logo-single.svg?raw";
 import logoMultiSvg from "./assets/logo-multi.svg?raw";
 import siluetaSvg from "./assets/silueta-cerrada.svg?raw";
@@ -251,6 +252,7 @@ export function App() {
           <pre className="code">{code}</pre>
         </section>
       </main>
+      <FrameworksSection />
       <footer className="foot">Strokeload · Hecho en México — From Mexico 🇲🇽</footer>
     </div>
   );

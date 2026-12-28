@@ -92,6 +92,11 @@ header p { margin: 0 0 20px; color: var(--muted); }
   padding: 14px; overflow-x: auto; max-width: 100%;
   font-size: 13px; line-height: 1.5;
 }
+.frameworks { margin-top: 20px; }
+.frameworks h2 { font-size: 18px; margin: 0 0 8px; }
+.frameworks-intro { font-size: 14px; color: var(--muted); margin: 0 0 12px; line-height: 1.5; }
+.frameworks-install { margin-top: 14px; font-weight: 600; }
+.frameworks-note { font-size: 13px; color: var(--muted); margin: 10px 0 0; }
 .foot {
   margin-top: 28px; text-align: center;
   color: var(--muted, #7d8fa3); font-size: 13px;
